@@ -1,0 +1,1030 @@
+/**
+ * Styles complémentaires de l'extension `cgt-wp-outils`.
+ *
+ * Hérite strictement des variables CSS de `cgt-wp-theme` avec valeurs de repli
+ * autonomes si le thème compagnon n'est pas actif. Zéro dépendance externe.
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. Socle autonome & héritage des variables `cgt-wp-theme`
+ * ----------------------------------------------------------------------- */
+.cgt-outils-app {
+	--_red: var(--cgt-red, #d20012);
+	--_red-dark: var(--cgt-red-dark, #a8000e);
+	--_red-soft: var(--cgt-red-soft, rgba(210, 0, 18, 0.08));
+	--_bg-main: var(--bg-main, #ffffff);
+	--_bg-soft: var(--bg-soft, #f1f3f5);
+	--_bg-dark: var(--bg-topbar, #1c1e21);
+	--_text: var(--text-main, #1a1a1a);
+	--_muted: var(--text-muted, #4a5568);
+	--_border: var(--border-card, #cbd5e1);
+	--_border-subtle: var(--border-subtle, #e2e8f0);
+	--_radius-btn: var(--radius-btn, 8px);
+	--_radius-card: var(--radius-card, 12px);
+	--_radius-panel: var(--radius-panel, 14px);
+	--_radius-pill: var(--radius-pill, 999px);
+	--_shadow-card: var(--shadow-card, 0 4px 14px rgba(15, 23, 42, 0.05));
+	--_shadow-float: var(--shadow-float, 0 10px 25px rgba(15, 23, 42, 0.07));
+	--_font: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+	--_fast: var(--transition-fast, 180ms ease);
+
+	font-family: var(--_font);
+	color: var(--_text);
+	line-height: 1.6;
+}
+
+.cgt-outils-app *,
+.cgt-outils-app *::before,
+.cgt-outils-app *::after {
+	box-sizing: border-box;
+}
+
+/* Repli des boutons & composants de cgt-wp-theme si thème absent */
+.cgt-outils-app .cgt-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	min-height: 42px;
+	padding: 0.58rem 1.15rem;
+	border-radius: var(--_radius-btn);
+	border: 1.5px solid transparent;
+	font-family: var(--_font);
+	font-size: 0.94rem;
+	font-weight: 700;
+	line-height: 1.25;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color var(--_fast), border-color var(--_fast), color var(--_fast), transform var(--_fast);
+}
+
+.cgt-outils-app .cgt-btn--primary {
+	background-color: var(--_red);
+	border-color: var(--_red);
+	color: #ffffff;
+}
+
+.cgt-outils-app .cgt-btn--primary:hover,
+.cgt-outils-app .cgt-btn--primary:focus-visible {
+	background-color: var(--_red-dark);
+	border-color: var(--_red-dark);
+	color: #ffffff;
+}
+
+.cgt-outils-app .cgt-btn--subtle {
+	background-color: var(--_bg-soft);
+	border-color: var(--_border);
+	color: var(--_text);
+}
+
+.cgt-outils-app .cgt-btn--subtle:hover,
+.cgt-outils-app .cgt-btn--subtle:focus-visible {
+	border-color: var(--_red);
+	color: var(--_red);
+	background-color: var(--_red-soft);
+}
+
+.cgt-outils-app .cgt-btn--ghost {
+	background-color: var(--_bg-main);
+	border-color: var(--_border);
+	color: var(--_text);
+}
+
+.cgt-outils-app .cgt-btn--ghost:hover,
+.cgt-outils-app .cgt-btn--ghost:focus-visible {
+	border-color: var(--_red);
+	color: var(--_red);
+}
+
+.cgt-outils-app .cgt-btn:focus-visible,
+.cgt-outils-app .cgt-filter-pill:focus-visible,
+.cgt-outils-app summary:focus-visible {
+	outline: 3px solid var(--_red);
+	outline-offset: 2px;
+}
+
+.cgt-outils-section {
+	margin-block: 2.25rem;
+}
+
+.cgt-outils-section:first-child {
+	margin-top: 0;
+}
+
+.cgt-outils-section__head {
+	margin-bottom: 1.25rem;
+}
+
+.cgt-outils-section__title {
+	margin: 0 0 0.4rem;
+	font-size: clamp(1.25rem, 2vw, 1.55rem);
+	font-weight: 800;
+	line-height: 1.28;
+	color: var(--_text);
+}
+
+.cgt-outils-section__lead {
+	margin: 0;
+	color: var(--_muted);
+	font-size: 0.96rem;
+}
+
+.cgt-tool-card__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.cgt-callout__list {
+	margin: 0.5rem 0 0;
+	padding-left: 1.2rem;
+	display: grid;
+	gap: 0.45rem;
+}
+
+.cgt-callout__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+	margin-top: 0.85rem;
+}
+
+.cgt-callout--soft {
+	background-color: var(--_bg-soft);
+	border-left-color: var(--_border);
+}
+
+.cgt-badge--ok {
+	background-color: #dcfce7;
+	color: #166534;
+}
+
+.cgt-badge--warn {
+	background-color: #fef3c7;
+	color: #92400e;
+}
+
+/* Bandeau d'orientation bas de page (hook cgt_fha_after_tool_wrapper) */
+.cgt-tool-footer-band {
+	background-color: var(--bg-soft, #f1f3f5);
+	border-top: 1px solid var(--border-card, #cbd5e1);
+	padding-block: 2rem;
+}
+
+.cgt-tool-footer-band__inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1.5rem;
+	flex-wrap: wrap;
+}
+
+.cgt-tool-footer-band__title {
+	margin: 0 0 0.3rem;
+	font-size: 1.15rem;
+	font-weight: 800;
+	color: var(--text-main, #1a1a1a);
+}
+
+.cgt-tool-footer-band__desc {
+	margin: 0;
+	font-size: 0.94rem;
+	color: var(--text-muted, #4a5568);
+}
+
+.cgt-tool-footer-band__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.cgt-home-tools-strip {
+	margin-bottom: 1.75rem;
+}
+
+.cgt-home-tools-strip__more {
+	margin: 0.75rem 0 0;
+	text-align: right;
+	font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Module CFESES : stages calendrier, formulaire & aperçu lettre A4
+ * ----------------------------------------------------------------------- */
+.cgt-cfeses-calendar {
+	margin-block: 1.75rem;
+}
+
+.cgt-cfeses-calendar__head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+	margin-bottom: 1rem;
+}
+
+.cgt-stage-card__badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.cgt-stage-card__actions {
+	display: flex;
+	align-items: center;
+	gap: 0.85rem;
+	flex-wrap: wrap;
+}
+
+.cgt-link-inline {
+	color: var(--_red);
+	font-weight: 700;
+	font-size: 0.9rem;
+	text-decoration: underline;
+}
+
+.cgt-panel-heading {
+	margin: 0 0 1.15rem;
+	font-size: 1.2rem;
+	font-weight: 800;
+	color: var(--_text);
+}
+
+.cgt-panel-heading--sm {
+	margin: 0;
+	font-size: 1.05rem;
+}
+
+.cgt-fieldset {
+	margin: 0 0 1.4rem;
+	padding: 1.1rem 1.15rem 0.4rem;
+	border: 1px solid var(--_border-subtle);
+	border-radius: var(--_radius-card);
+	background-color: var(--_bg-main);
+}
+
+.cgt-fieldset__legend {
+	padding: 0 0.45rem;
+	font-size: 0.85rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--_red);
+}
+
+.cgt-field-row {
+	display: grid;
+	gap: 0.85rem;
+}
+
+.cgt-field-row--2 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cgt-field-row--3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cgt-form-footer-actions {
+	display: flex;
+	justify-content: flex-start;
+	margin-top: 0.5rem;
+}
+
+/* Indicateur intelligent J-30 */
+.cgt-j30-box {
+	margin-bottom: 1.1rem;
+}
+
+.cgt-j30-status {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.9rem 1.05rem;
+	border-radius: var(--_radius-card);
+	border: 1px solid var(--_border);
+	border-left: 5px solid #15803d;
+	background-color: #f0fdf4;
+	color: #14532d;
+	font-size: 0.92rem;
+}
+
+.cgt-j30-status__badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	width: fit-content;
+	padding: 2px 10px;
+	border-radius: var(--_radius-pill);
+	background-color: #15803d;
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 700;
+	text-transform: uppercase;
+}
+
+.cgt-j30-box .cgt-callout {
+	margin-block: 0;
+}
+
+/* Barre d'actions & mise en page de la lettre administrative française */
+.cgt-preview-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+	margin-bottom: 1rem;
+}
+
+.cgt-preview-toolbar__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.55rem;
+}
+
+.cgt-letter-doc {
+	font-size: 0.95rem;
+	line-height: 1.62;
+	color: #111827;
+	background-color: #ffffff;
+}
+
+.cgt-letter-doc__header {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+
+.cgt-letter-doc__sender {
+	white-space: pre-line;
+}
+
+.cgt-letter-doc__recipient {
+	text-align: left;
+	padding-top: 1.5rem;
+	white-space: pre-line;
+}
+
+.cgt-letter-doc__place-date {
+	text-align: right;
+	margin: 0 0 1.15rem;
+	font-weight: 600;
+}
+
+.cgt-letter-doc__delivery {
+	margin: 0 0 0.75rem;
+	font-size: 0.9rem;
+	font-weight: 700;
+	text-decoration: underline;
+}
+
+.cgt-letter-doc__subject {
+	margin: 0 0 1.25rem;
+	font-weight: 700;
+}
+
+.cgt-letter-doc__body p {
+	margin: 0 0 0.95rem;
+	text-align: justify;
+}
+
+.cgt-letter-doc__signature {
+	margin-top: 1.85rem;
+	margin-left: auto;
+	width: fit-content;
+	min-width: 210px;
+	text-align: center;
+}
+
+.cgt-letter-doc__signature-name {
+	font-weight: 700;
+	margin-bottom: 2.25rem;
+}
+
+.cgt-letter-doc__receipt {
+	margin-top: 2rem;
+	padding: 1rem 1.15rem;
+	border: 1.5px dashed #475569;
+	border-radius: 6px;
+	font-size: 0.88rem;
+	white-space: pre-line;
+}
+
+.cgt-letter-doc__receipt-title {
+	margin: 0 0 0.45rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	font-size: 0.8rem;
+	letter-spacing: 0.04em;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Module VSS : Barre Quitter vite, Urgences, Assistant 3 étapes & Définitions
+ * ----------------------------------------------------------------------- */
+.cgt-vss-top-guard {
+	background-color: var(--bg-topbar, #1c1e21);
+	color: #f8fafc;
+	border-bottom: 2px solid var(--cgt-red, #d20012);
+	padding-block: 0.6rem;
+}
+
+.cgt-vss-top-guard--inline {
+	border-radius: var(--_radius-card);
+	padding: 0.75rem 1.1rem;
+	margin-bottom: 1.25rem;
+}
+
+.cgt-vss-top-guard__inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+.cgt-vss-top-guard__note {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.88rem;
+	color: #e2e8f0;
+}
+
+/* Grille numéros d'urgence immédiate */
+.cgt-emergency-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+	gap: 0.85rem;
+	margin-top: 0.85rem;
+}
+
+.cgt-emergency-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.9rem 1rem;
+	background-color: #ffffff;
+	border: 1.5px solid #fca5a5;
+	border-radius: var(--_radius-card);
+	color: var(--_text);
+	text-decoration: none;
+	transition: border-color var(--_fast), transform var(--_fast), box-shadow var(--_fast);
+}
+
+.cgt-emergency-card:hover,
+.cgt-emergency-card:focus-visible {
+	border-color: var(--_red);
+	transform: translateY(-2px);
+	box-shadow: var(--_shadow-card);
+}
+
+.cgt-emergency-card__number {
+	font-size: 1.45rem;
+	font-weight: 900;
+	line-height: 1.1;
+	color: var(--_red);
+}
+
+.cgt-emergency-card__label {
+	font-size: 0.95rem;
+	font-weight: 800;
+	color: var(--_text);
+}
+
+.cgt-emergency-card__detail {
+	font-size: 0.82rem;
+	color: var(--_muted);
+	line-height: 1.4;
+}
+
+/* Assistant VSS */
+.cgt-vss-question {
+	margin-bottom: 1.5rem;
+}
+
+.cgt-vss-question__title {
+	margin: 0 0 0.75rem;
+	font-size: 1.08rem;
+	font-weight: 800;
+	color: var(--_text);
+}
+
+.cgt-vss-wizard__nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+	margin-top: 1.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--_border-subtle);
+}
+
+.cgt-vss-danger-screen {
+	padding: 1.35rem 1.5rem;
+	background-color: #fef2f2;
+	border: 2px solid var(--_red);
+	border-radius: var(--_radius-card);
+}
+
+.cgt-vss-danger-screen__title {
+	margin: 0 0 0.5rem;
+	font-size: 1.2rem;
+	font-weight: 900;
+	color: var(--_red-dark);
+}
+
+.cgt-vss-danger-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+	gap: 0.85rem;
+	margin-block: 1rem 1.25rem;
+}
+
+.cgt-vss-danger-item {
+	background-color: #ffffff;
+	border: 1px solid #fecaca;
+	border-radius: var(--_radius-card);
+	padding: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.cgt-vss-danger-item__title {
+	margin: 0;
+	font-size: 0.98rem;
+	font-weight: 800;
+}
+
+.cgt-vss-danger-item__detail {
+	margin: 0;
+	font-size: 0.87rem;
+	color: var(--_muted);
+}
+
+/* Feuille de route personnalisée VSS */
+.cgt-vss-roadmap__head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+	margin-bottom: 1.15rem;
+	padding-bottom: 0.85rem;
+	border-bottom: 2px solid var(--_red);
+}
+
+.cgt-vss-roadmap__title {
+	margin: 0 0 0.25rem;
+	font-size: 1.25rem;
+	font-weight: 900;
+	color: var(--_text);
+}
+
+.cgt-vss-roadmap__summary {
+	margin: 0;
+	color: var(--_muted);
+	font-size: 0.95rem;
+}
+
+.cgt-vss-roadmap__block {
+	margin-bottom: 1.35rem;
+}
+
+.cgt-vss-roadmap__block h4 {
+	margin: 0 0 0.65rem;
+	font-size: 1.03rem;
+	font-weight: 800;
+	color: var(--_red-dark);
+}
+
+.cgt-vss-roadmap__list {
+	margin: 0;
+	padding-left: 1.25rem;
+	display: grid;
+	gap: 0.5rem;
+}
+
+.cgt-vss-roadmap__contacts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 0.9rem;
+	margin-top: 0.75rem;
+}
+
+.cgt-vss-contact-mini {
+	border: 1px solid var(--_border);
+	border-radius: var(--_radius-card);
+	padding: 1rem;
+	background-color: var(--_bg-soft);
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.cgt-vss-contact-mini__title {
+	margin: 0;
+	font-size: 0.98rem;
+	font-weight: 800;
+}
+
+.cgt-vss-contact-mini__meta {
+	margin: 0;
+	font-size: 0.87rem;
+	color: var(--_muted);
+}
+
+.cgt-vss-roadmap__cta {
+	margin-top: 1.25rem;
+	padding: 1.1rem 1.25rem;
+	background-color: var(--_red-soft);
+	border: 1px solid var(--_red);
+	border-radius: var(--_radius-card);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+/* Accordéons natifs <details>/<summary> Définitions légales */
+.cgt-legal-accordions {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.cgt-legal-accordion {
+	background-color: var(--_bg-main);
+	border: 1px solid var(--_border);
+	border-radius: var(--_radius-card);
+	overflow: hidden;
+	box-shadow: var(--_shadow-card);
+}
+
+.cgt-legal-accordion[open] {
+	border-color: var(--_red);
+}
+
+.cgt-legal-accordion__summary {
+	list-style: none;
+	cursor: pointer;
+	padding: 1rem 1.25rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+	font-weight: 800;
+	color: var(--_text);
+	background-color: var(--_bg-main);
+}
+
+.cgt-legal-accordion__summary::-webkit-details-marker {
+	display: none;
+}
+
+.cgt-legal-accordion__summary::after {
+	content: "+";
+	font-size: 1.25rem;
+	font-weight: 800;
+	color: var(--_red);
+	margin-left: auto;
+}
+
+.cgt-legal-accordion[open] .cgt-legal-accordion__summary::after {
+	content: "−";
+}
+
+.cgt-legal-accordion__title {
+	font-size: 1.02rem;
+}
+
+.cgt-legal-accordion__law {
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: var(--_muted);
+	background-color: var(--_bg-soft);
+	padding: 2px 10px;
+	border-radius: var(--_radius-pill);
+}
+
+.cgt-legal-accordion__body {
+	padding: 0 1.25rem 1.15rem;
+	border-top: 1px solid var(--_border-subtle);
+	color: var(--_text);
+	font-size: 0.95rem;
+}
+
+.cgt-legal-accordion__body p {
+	margin: 0.85rem 0 0;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Annuaire local Ariège (.cgt-directory-grid, .cgt-directory-card, .cgt-location-tags)
+ * ----------------------------------------------------------------------- */
+.cgt-directory-filters {
+	background-color: var(--_bg-soft);
+	border: 1px solid var(--_border);
+	border-radius: var(--_radius-card);
+	padding: 1.15rem 1.25rem;
+	margin-bottom: 1.4rem;
+	display: grid;
+	gap: 0.9rem;
+}
+
+.cgt-filter-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.cgt-filter-group__label {
+	font-size: 0.84rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--_muted);
+}
+
+.cgt-filter-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.cgt-filter-pill {
+	appearance: none;
+	min-height: 36px;
+	padding: 0.35rem 0.9rem;
+	border-radius: var(--_radius-pill);
+	border: 1px solid var(--_border);
+	background-color: var(--_bg-main);
+	color: var(--_text);
+	font-family: var(--_font);
+	font-size: 0.86rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color var(--_fast), border-color var(--_fast), color var(--_fast);
+}
+
+.cgt-filter-pill:hover {
+	border-color: var(--_red);
+	color: var(--_red);
+}
+
+.cgt-filter-pill.is-active,
+.cgt-filter-pill[aria-pressed="true"] {
+	background-color: var(--_red);
+	border-color: var(--_red);
+	color: #ffffff;
+	font-weight: 700;
+}
+
+.cgt-directory-count {
+	margin: 0;
+	font-size: 0.88rem;
+	font-weight: 700;
+	color: var(--_muted);
+}
+
+.cgt-directory-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.25rem;
+}
+
+.cgt-directory-card {
+	background-color: var(--_bg-main);
+	border: 1px solid var(--_border);
+	border-radius: var(--_radius-card);
+	padding: 1.35rem 1.45rem;
+	box-shadow: var(--_shadow-card);
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	transition: border-color var(--_fast), box-shadow var(--_fast);
+}
+
+.cgt-directory-card:hover {
+	border-color: var(--_red);
+	box-shadow: var(--_shadow-float);
+}
+
+.cgt-directory-card__badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.cgt-directory-card__title {
+	margin: 0;
+	font-size: 1.08rem;
+	font-weight: 800;
+	line-height: 1.3;
+	color: var(--_text);
+}
+
+.cgt-directory-card__desc {
+	margin: 0;
+	font-size: 0.93rem;
+	color: var(--_muted);
+	line-height: 1.5;
+}
+
+.cgt-directory-card__details {
+	margin: 0;
+	display: grid;
+	gap: 0.35rem;
+	font-size: 0.89rem;
+}
+
+.cgt-directory-card__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+}
+
+.cgt-directory-card__row dt {
+	font-weight: 700;
+	color: var(--_text);
+}
+
+.cgt-directory-card__row dd {
+	margin: 0;
+	color: var(--_muted);
+}
+
+.cgt-location-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.cgt-location-tag {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 9px;
+	border-radius: var(--_radius-pill);
+	background-color: var(--_bg-soft);
+	border: 1px solid var(--_border-subtle);
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--_text);
+}
+
+.cgt-directory-card__actions {
+	margin-top: auto;
+	padding-top: 0.45rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.55rem;
+}
+
+.cgt-directory-tel {
+	min-height: 44px;
+	padding: 0.55rem 1rem;
+	font-size: 0.92rem;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Cartes ressources dépliables (.cgt-pdf-card--expandable)
+ * ----------------------------------------------------------------------- */
+.cgt-ressources-filters {
+	margin-bottom: 1.25rem;
+}
+
+.cgt-pdf-card--expandable {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.85rem;
+}
+
+.cgt-pdf-card__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1.15rem;
+}
+
+.cgt-pdf-card__details {
+	border-top: 1px solid var(--_border-subtle);
+	padding-top: 0.65rem;
+}
+
+.cgt-pdf-card__toggle {
+	cursor: pointer;
+	font-size: 0.89rem;
+	font-weight: 700;
+	color: var(--_red);
+}
+
+.cgt-pdf-card__content {
+	margin-top: 0.65rem;
+	font-size: 0.92rem;
+	color: var(--_text);
+	line-height: 1.6;
+}
+
+.cgt-pdf-card__content p:last-child {
+	margin-bottom: 0;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Responsive tablette & mobile
+ * ----------------------------------------------------------------------- */
+@media (max-width: 960px) {
+	.cgt-directory-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.cgt-field-row--3 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 767px) {
+	.cgt-field-row--2,
+	.cgt-field-row--3,
+	.cgt-letter-doc__header {
+		grid-template-columns: 1fr;
+	}
+
+	.cgt-letter-doc__recipient {
+		padding-top: 0;
+	}
+
+	.cgt-pdf-card__top {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.cgt-directory-tel {
+		width: 100%;
+	}
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Feuille d'impression A4 de repli (si `cgt-wp-theme` n'est pas actif)
+ * ----------------------------------------------------------------------- */
+@page {
+	size: A4;
+	margin: 18mm;
+}
+
+@media print {
+	.cgt-no-print,
+	.cgt-vss-top-guard,
+	.cgt-quick-exit,
+	[data-cgt-quick-exit] {
+		display: none !important;
+	}
+
+	body:has(.cgt-printable-document) *:not(:has(.cgt-printable-document)):not(.cgt-printable-document):not(.cgt-printable-document *) {
+		display: none !important;
+	}
+
+	body:has(.cgt-printable-document) :has(.cgt-printable-document):not(.cgt-printable-document):not(.cgt-printable-document *) {
+		display: block !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		background: transparent !important;
+		width: 100% !important;
+		max-width: 100% !important;
+	}
+
+	.cgt-printable-document {
+		display: block !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		background: #ffffff !important;
+		color: #000000 !important;
+	}
+
+	.cgt-letter-doc {
+		font-size: 11pt !important;
+		line-height: 1.5 !important;
+	}
+
+	.cgt-letter-doc__header {
+		display: flex !important;
+		justify-content: space-between !important;
+		gap: 24px !important;
+	}
+
+	.cgt-letter-doc__sender,
+	.cgt-letter-doc__recipient {
+		width: 46% !important;
+	}
+}

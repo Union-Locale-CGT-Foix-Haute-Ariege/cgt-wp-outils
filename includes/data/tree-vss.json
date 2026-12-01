@@ -1,0 +1,361 @@
+{
+  "id": "vss",
+  "version": 1,
+  "title": "Assistant d'orientation anonyme — Violences sexistes et sexuelles (VSS)",
+  "subtitle": "100 % anonyme, exécuté exclusivement dans votre navigateur : aucune réponse n'est enregistrée ni transmise.",
+  "client_only": true,
+  "anonymous": true,
+  "emergency_numbers": [
+    {
+      "number": "17",
+      "tel": "17",
+      "action": "tel",
+      "label": "Police / Gendarmerie",
+      "detail": "Danger immédiat, urgence sécurité (24h/24)"
+    },
+    {
+      "number": "114",
+      "tel": "114",
+      "action": "sms",
+      "label": "Urgence par SMS",
+      "detail": "Si vous ne pouvez pas parler à voix haute (SMS gratuit 24h/24)"
+    },
+    {
+      "number": "3919",
+      "tel": "3919",
+      "action": "tel",
+      "label": "Violences Femmes Info",
+      "detail": "Écoute anonyme, gratuite, 24h/24 et 7j/7 (invisible sur facture)"
+    },
+    {
+      "number": "119",
+      "tel": "119",
+      "action": "tel",
+      "label": "Enfance en danger",
+      "detail": "Allô Enfance en danger — appel gratuit 24h/24"
+    },
+    {
+      "number": "15 / 112",
+      "tel": "112",
+      "action": "tel",
+      "label": "SAMU / Urgences européennes",
+      "detail": "Urgence médicale, blessure ou détresse aiguë"
+    }
+  ],
+  "steps": [
+    {
+      "id": "role",
+      "number": 1,
+      "label": "1. Ma situation",
+      "question": "Quelle est votre situation aujourd'hui ?",
+      "choices": [
+        {
+          "id": "victime",
+          "title": "Je suis victime de violences sexistes ou sexuelles",
+          "desc": "Propos ou comportements sexistes, harcèlement sexuel, pression, agression au travail ou hors travail."
+        },
+        {
+          "id": "temoin",
+          "title": "Je suis témoin d'une situation de VSS",
+          "desc": "Vous avez vu, entendu ou reçu la confidence d'une ou d'un collègue ou d'un proche."
+        },
+        {
+          "id": "elu",
+          "title": "Je suis élu·e CSE / CST, mandaté·e ou militant·e CGT",
+          "desc": "Vous accompagnez une victime ou devez déclencher les leviers syndicaux et institutionnels."
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "number": 2,
+      "label": "2. Contexte & urgence",
+      "danger_question": {
+        "title": "Y a-t-il un danger immédiat pour vous ou une autre personne ?",
+        "choices": [
+          {
+            "id": "oui_immediat",
+            "title": "Oui — Danger immédiat maintenant",
+            "desc": "Afficher en priorité absolue les numéros d'urgence (17, 114 SMS, 15/112, Maison des Femmes CHIVA)."
+          },
+          {
+            "id": "mineur_concerne",
+            "title": "Un enfant ou mineur est concerné ou en danger",
+            "desc": "Inclure immédiatement le 119 et l'association ariégeoise spécialisée enfance (Notre Puissant Son)."
+          },
+          {
+            "id": "non",
+            "title": "Non — Pas de danger physique immédiat",
+            "desc": "Poursuivre vers une feuille de route personnalisée et les contacts locaux en Ariège."
+          }
+        ]
+      },
+      "cadre_question": {
+        "title": "Dans quel cadre les faits ont-ils lieu ?",
+        "choices": [
+          {
+            "id": "prive",
+            "title": "Secteur privé (entreprise, association, TPE/PME)",
+            "desc": "Code du travail, CSE, Inspection du travail (DDETSPP 09), médecine du travail."
+          },
+          {
+            "id": "fonction_publique",
+            "title": "Fonction publique (FPE, FPT, FPH)",
+            "desc": "Cellule de signalement obligatoire, protection fonctionnelle (CGFP), CST / F3SCT."
+          },
+          {
+            "id": "hors_travail",
+            "title": "Hors travail ou sphère privée / familiale",
+            "desc": "Accompagnement associatif local en Ariège (écoute, soins, juridique, judiciaire) et aménagements possibles."
+          },
+          {
+            "id": "militant",
+            "title": "Cadre militant ou syndical",
+            "desc": "Saisine confidentielle de la cellule dédiée et de l'Union Locale CGT Foix Haute-Ariège."
+          }
+        ]
+      },
+      "auteur_question": {
+        "title": "Si les faits ont lieu au travail, quel est le lien avec l'auteur ?",
+        "show_for_cadres": [
+          "prive",
+          "fonction_publique"
+        ],
+        "choices": [
+          {
+            "id": "collegue",
+            "title": "Un·e collègue de travail",
+            "desc": "Même niveau hiérarchique ou équipe différente."
+          },
+          {
+            "id": "hierarchie",
+            "title": "Un supérieur hiérarchique ou l'employeur",
+            "desc": "Direction, responsable, chef de service, élu local ou employeur direct."
+          },
+          {
+            "id": "usager",
+            "title": "Un usager, client, patient ou prestataire externe",
+            "desc": "Personne extérieure rencontrée dans l'exercice des fonctions."
+          }
+        ]
+      }
+    },
+    {
+      "id": "roadmap",
+      "number": 3,
+      "label": "3. Ma feuille de route",
+      "title": "Votre feuille de route personnalisée & interlocuteurs en Ariège (09)"
+    }
+  ],
+  "immediate_danger_screen": {
+    "title": "Mise en sécurité immédiate — Secours prioritaires",
+    "lead": "Si vous ou une autre personne êtes en danger maintenant, mettez-vous à l'abri et contactez immédiatement les secours :",
+    "items": [
+      {
+        "badge": "17",
+        "title": "Police / Gendarmerie (24h/24)",
+        "detail": "Intervention d'urgence immédiate partout en Ariège.",
+        "href": "tel:17",
+        "cta": "Appeler le 17"
+      },
+      {
+        "badge": "114",
+        "title": "Urgence par SMS (silencieux)",
+        "detail": "Envoyez un SMS avec votre adresse et la nature du danger si vous ne pouvez pas parler.",
+        "href": "sms:114",
+        "cta": "Envoyer un SMS au 114"
+      },
+      {
+        "badge": "15 / 112",
+        "title": "SAMU / Secours médicaux",
+        "detail": "En cas de blessure physique, agression récente ou détresse psychologique aiguë.",
+        "href": "tel:112",
+        "cta": "Appeler le 112"
+      },
+      {
+        "badge": "05 61 60 90 15",
+        "title": "Maison des Femmes de l'Ariège (CHIVA)",
+        "detail": "Prise en charge hospitalière pluridisciplinaire (soins, constat médical, écoute) à Saint-Jean-de-Verges (Foix-Pamiers).",
+        "href": "tel:0561609015",
+        "cta": "Appeler le CHIVA"
+      },
+      {
+        "badge": "3919",
+        "title": "Violences Femmes Info",
+        "detail": "Écoute anonyme et gratuite 24h/24 et 7j/7 — n'apparaît pas sur les factures téléphoniques.",
+        "href": "tel:3919",
+        "cta": "Appeler le 3919"
+      }
+    ]
+  },
+  "roadmaps": {
+    "roles": {
+      "victime": {
+        "heading": "Réflexes immédiats pour vous protéger",
+        "summary": "Vous n'êtes ni responsable ni seul·e. La loi protège votre sécurité, votre santé et votre emploi.",
+        "actions": [
+          "Mettez-vous en sécurité dès que possible et ne restez pas isolé·e : parlez-en à une personne de confiance, un syndicat ou une association spécialisée.",
+          "Consignez par écrit et dans l'ordre chronologique tous les faits (dates, heures, lieux, paroles exactes, témoins éventuels) dans un carnet ou un document strictement personnel, hors matériel de l'employeur.",
+          "Sauvegardez tous les éléments matériels (SMS, e-mails, messages vocaux, plannings, captures d'écran) sur votre téléphone ou boîte mail personnelle.",
+          "Consultez rapidement votre médecin traitant ou le service de santé au travail / médecine de prévention : faites établir un certificat médical initial décrivant les conséquences physiques ou psychologiques (une déclaration d'accident du travail ou CITIS en fonction publique peut être envisagée).",
+          "Si vous êtes victime d'agression ou de violences physiques, la Maison des Femmes de l'Ariège (CHIVA : 05 61 60 90 15) peut assurer soins, écoute et conservation de constats médicaux."
+        ],
+        "vss_tags": [
+          "ecoute",
+          "soins",
+          "judiciaire"
+        ]
+      },
+      "temoin": {
+        "heading": "Comment agir utilement et en sécurité en tant que témoin",
+        "summary": "Votre soutien et votre témoignage écrit sont précieux. La loi protège explicitement les témoins de harcèlement sexuel contre toute sanction ou représailles.",
+        "actions": [
+          "Écoutez la victime avec bienveillance, sans la juger, sans minimiser les faits ni lui imposer une démarche contre son gré.",
+          "Notez précisément par écrit ce que vous avez personnellement vu ou entendu (date, heure, lieu, propos exacts) sur un support personnel, afin de pouvoir rédiger une attestation si la victime le souhaite.",
+          "Proposez d'accompagner la victime vers une personne ressource de confiance (élu·e CGT, référent harcèlement, médecin du travail, permanence UL CGT ou association ariégeoise).",
+          "Au travail, alertez les représentants du personnel (CSE / CST), le référent harcèlement sexuel ou l'Inspection du travail (DDETSPP 09) pour faire cesser une situation de danger.",
+          "Rappel légal : aucun salarié ni agent public ne peut être sanctionné, licencié ou discriminé pour avoir témoigné de bonne foi ou relaté des faits de harcèlement sexuel (art. L. 1153-3 du Code du travail et art. L. 133-3 du CGFP)."
+        ],
+        "vss_tags": [
+          "travail",
+          "ecoute",
+          "judiciaire"
+        ]
+      },
+      "elu": {
+        "heading": "Plan d'action syndical — Élu·e CSE / CST & Militant·e CGT",
+        "summary": "Vous disposez de prérogatives légales fortes pour contraindre l'employeur à protéger la victime et mener une enquête rigoureuse.",
+        "actions": [
+          "Accueillez la parole en toute confidentialité, recueillez l'accord exprès de la victime avant toute démarche nominative et orientez-la vers le médecin du travail et les structures de soins/soutien.",
+          "Rappelez par écrit à l'employeur son obligation légale de sécurité et de prévention (art. L. 4121-1 Code du travail / CGFP) et demandez des mesures conservatoires immédiates protégeant la victime (et non sa mise à l'écart forcée).",
+          "Mobilisez le ou la référent·e harcèlement sexuel et agissements sexistes du CSE (obligatoire dès la mise en place d'un CSE, art. L. 2314-1) et exigez une enquête paritaire impartiale et rapide.",
+          "En cas d'inaction de l'employeur ou d'atteinte immédiate, déclenchez le droit d'alerte atteinte aux droits des personnes (art. L. 2312-59 du Code du travail) ou danger grave et imminent (art. L. 4131-2) et saisissez l'Inspection du travail (DDETSPP 09).",
+          "Prenez appui immédiatement sur l'Union Locale CGT Foix Haute-Ariège (07 60 49 64 69) pour sécuriser la procédure, la qualification juridique et l'accompagnement collectif."
+        ],
+        "vss_tags": [
+          "travail",
+          "judiciaire",
+          "ecoute"
+        ]
+      }
+    },
+    "cadres": {
+      "prive": {
+        "title": "Repères spécifiques — Secteur privé",
+        "points": [
+          "L'employeur a une obligation légale de prévention et de réaction (art. L. 1153-5 et L. 4121-1 du Code du travail) : il doit enquêter dès qu'il a connaissance des faits et sanctionner l'auteur s'ils sont avérés.",
+          "Vous pouvez saisir les élu·e·s du CSE, le référent harcèlement sexuel, le médecin du travail, l'Inspection du travail de l'Ariège (DDETSPP 09) et la permanence confidentielle de l'UL CGT.",
+          "Si votre entreprise compte moins de 11 salariés (sans CSE), l'Union Locale CGT et son syndicat Multipros vous accompagnent directement."
+        ],
+        "vss_tags": [
+          "travail"
+        ]
+      },
+      "fonction_publique": {
+        "title": "Spécificités Fonction publique (FPE, FPT, FPH)",
+        "points": [
+          "Cellule de signalement obligatoire : chaque administration, collectivité ou établissement public doit disposer d'un dispositif de signalement, de traitement et de suivi des actes de violence, de discrimination et de harcèlement (art. L. 135-6 du CGFP).",
+          "Protection fonctionnelle (art. L. 134-1 et suivants du CGFP) : demandez-la par écrit à votre administration ou autorité territoriale. Elle couvre la protection contre les attaques, la prise en charge des frais d'avocat et la réparation des préjudices.",
+          "Saisissez les représentants du personnel CGT au Comité Social (CST / CSA / CSE hospitalier) et à la F3SCT, ainsi que le médecin de prévention (possibilité de reconnaissance en CITIS — congé pour invalidité temporaire imputable au service)."
+        ],
+        "vss_tags": [
+          "travail",
+          "judiciaire"
+        ]
+      },
+      "hors_travail": {
+        "title": "Violences hors travail / sphère privée — Droits & appuis locaux",
+        "points": [
+          "Les associations spécialisées d'Ariège (VFA, CIDFF 09, ASJOA – France Victimes 09, Maison des Femmes CHIVA) proposent écoute confidentielle, accueil de jour, accompagnement juridique, judiciaire et soins gratuits.",
+          "Si des violences conjugales ou familiales ont un impact sur votre emploi (absences, sécurité sur le trajet, besoin de mutation ou d'aménagement d'horaires), nos militant·e·s CGT peuvent vous accompagner en toute discrétion.",
+          "En cas de violences conjugales, le dépôt de plainte peut être préparé avec l'aide de l'ASJOA (France Victimes 09) ou du CIDFF de l'Ariège."
+        ],
+        "vss_tags": [
+          "ecoute",
+          "soins",
+          "judiciaire",
+          "collectif"
+        ]
+      },
+      "militant": {
+        "title": "Cadre militant ou syndical — Tolérance zéro",
+        "points": [
+          "La CGT applique un principe de tolérance zéro vis-à-vis de toute violence sexiste ou sexuelle dans la vie syndicale.",
+          "Contactez directement et confidentiellement la permanence de l'Union Locale CGT Foix Haute-Ariège (/contact/#permanence ou 07 60 49 64 69) ou la cellule nationale de veille et d'écoute CGT.",
+          "Vous pouvez également solliciter en parallèle les structures indépendantes d'Ariège (CIDFF 09, VFA, ASJOA, Maison des Femmes CHIVA)."
+        ],
+        "vss_tags": [
+          "travail",
+          "ecoute",
+          "collectif"
+        ]
+      }
+    },
+    "auteurs": {
+      "collegue": {
+        "title": "Auteur identifié : collègue de travail",
+        "points": [
+          "Signalez les faits par écrit (avec appui syndical si possible) afin d'acter la date à laquelle l'employeur ou l'administration est officiellement informé·e et tenu·e d'agir.",
+          "Demandez des mesures immédiates évitant tout contact isolé avec l'auteur mis en cause."
+        ],
+        "vss_tags": [
+          "travail"
+        ]
+      },
+      "hierarchie": {
+        "title": "Vigilance renforcée : auteur supérieur hiérarchique ou employeur",
+        "points": [
+          "Ne restez jamais seul·e en entretien avec la personne mise en cause ; demandez à être assisté·e ou à communiquer par écrit.",
+          "Si l'employeur lui-même est impliqué, ne comptez pas uniquement sur la voie interne : saisissez en priorité l'Union Locale CGT, l'Inspection du travail (DDETSPP 09), le Défenseur des droits et/ou les services de police/gendarmerie avec appui de l'ASJOA ou du CIDFF 09."
+        ],
+        "vss_tags": [
+          "travail",
+          "judiciaire"
+        ]
+      },
+      "usager": {
+        "title": "Auteur extérieur : usager, client ou patient",
+        "points": [
+          "L'employeur reste pleinement responsable de votre sécurité face aux tiers (clients, usagers, patients, prestataires).",
+          "Consignez chaque incident sur le registre santé et sécurité au travail (ou registre de main courante / fiche d'événement indésirable) et demandez la mise à jour du DUERP ; en fonction publique, demandez immédiatement la protection fonctionnelle."
+        ],
+        "vss_tags": [
+          "travail",
+          "soins"
+        ]
+      }
+    }
+  },
+  "definitions": [
+    {
+      "id": "agissement-sexiste",
+      "title": "Agissement sexiste",
+      "law": "Art. L. 1142-2-1 du Code du travail / Art. L. 131-3 du CGFP",
+      "text": "Nul ne doit subir d'agissement sexiste, défini comme tout agissement lié au sexe d'une personne, ayant pour objet ou pour effet de porter atteinte à sa dignité ou de créer un environnement intimidant, hostile, dégradant, humiliant ou offensant (remarques sexistes répétées, blagues dégradantes, dénigrement lié au genre, etc.)."
+    },
+    {
+      "id": "harcelement-sexuel",
+      "title": "Harcèlement sexuel",
+      "law": "Art. L. 1153-1 du Code du travail / Art. L. 133-1 du CGFP / Art. 222-33 du Code pénal",
+      "text": "Le harcèlement sexuel est constitué soit par des propos ou comportements à connotation sexuelle ou sexiste répétés qui portent atteinte à la dignité ou créent une situation intimidante, hostile ou offensante (y compris par plusieurs personnes), soit par toute forme de pression grave, même non répétée, exercée dans le but réel ou apparent d'obtenir un acte de nature sexuelle."
+    },
+    {
+      "id": "outrage-sexiste",
+      "title": "Outrage sexiste et sexuel",
+      "law": "Art. 222-33-1-1 et R. 625-8-3 du Code pénal",
+      "text": "Fait d'imposer à une personne tout propos ou comportement à connotation sexuelle ou sexiste qui porte atteinte à sa dignité en raison de son caractère dégradant ou humiliant, ou crée à son encontre une situation intimidante, hostile ou offensante. Il est aggravé lorsqu'il est commis par une personne abusant de l'autorité conférée par ses fonctions."
+    },
+    {
+      "id": "agression-sexuelle",
+      "title": "Agression sexuelle et viol",
+      "law": "Art. 222-22 à 222-31 du Code pénal",
+      "text": "Constitue une agression sexuelle toute atteinte sexuelle commise avec violence, contrainte, menace ou surprise (attouchements imposés, baiser forcé, etc.). Tout acte de pénétration sexuelle ou acte bucco-génital commis dans ces conditions est un viol, qui est un crime passible de la Cour d'assises."
+    },
+    {
+      "id": "obligation-securite",
+      "title": "Obligation de sécurité de l'employeur & de l'administration",
+      "law": "Art. L. 4121-1, L. 1153-5 du Code du travail / Art. L. 135-6 du CGFP",
+      "text": "L'employeur (privé ou public) doit prendre toutes les dispositions nécessaires en vue de prévenir les faits de harcèlement sexuel et d'agissements sexistes, d'y mettre un terme et de les sanctionner. Dès qu'il est alerté, il doit diligenter une enquête, protéger la victime sans la pénaliser et intégrer ce risque au DUERP."
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "id": "cfeses",
+  "version": 1,
+  "title": "Générateur de demande de congé de formation syndicale (CFESES)",
+  "subtitle": "Calcul du délai légal J-30 et rédaction 100 % côté client sans aucune transmission ni stockage serveur.",
+  "deadline_days": 30,
+  "client_only": true,
+  "statuses": {
+    "prive": {
+      "id": "prive",
+      "label": "Secteur privé (salarié·e)",
+      "short_label": "Secteur privé",
+      "law_reference": "Code du travail, articles L. 2145-5 à L. 2145-13 et R. 2145-1 à R. 2145-6",
+      "subject": "Demande de congé de formation économique, sociale, environnementale et syndicale (CFESES)",
+      "default_recipient_role": "Madame, Monsieur le Directeur",
+      "employer_label": "Nom de l'entreprise ou de l'établissement",
+      "job_label": "Poste / Service",
+      "remuneration_clause": "Conformément aux articles L. 2145-6 et suivants du Code du travail, ce congé donne lieu au maintien intégral de ma rémunération par l'employeur et est assimilé à une durée de travail effectif pour la détermination de l'ensemble des droits liés à l'ancienneté et aux congés payés.",
+      "certificate_clause": "Une attestation constatant ma fréquentation effective du stage, délivrée par l'organisme agréé, vous sera remise dès ma reprise du travail conformément à l'article R. 2145-5 du Code du travail.",
+      "animateur_clause": "Cette demande s'inscrit dans le cadre du plafond légal porté à 18 jours ouvrables par an applicable aux animateurs de stages et aux salariés appelés à exercer des responsabilités syndicales (articles L. 2145-1 et L. 2145-7 du Code du travail).",
+      "standard_clause": "Cette demande s'inscrit dans la limite du droit légal de 12 jours ouvrables par an prévu à l'article L. 2145-7 du Code du travail."
+    },
+    "fpe": {
+      "id": "fpe",
+      "label": "Fonction publique d'État (FPE)",
+      "short_label": "FPE",
+      "law_reference": "Code général de la fonction publique, articles L. 215-1 à L. 215-2 et décret n° 84-474 du 15 juin 1984",
+      "subject": "Demande de congé pour formation syndicale (Fonction publique d'État)",
+      "default_recipient_role": "Madame, Monsieur le Chef de service / Directeur",
+      "employer_label": "Administration / Établissement / Service",
+      "job_label": "Grade / Corps / Service",
+      "remuneration_clause": "Conformément aux articles L. 215-1 à L. 215-2 du Code général de la fonction publique et au décret n° 84-474 du 15 juin 1984 relatif à l'attribution aux agents de l'État du congé pour la formation syndicale, ce congé est accordé avec maintien intégral de mon traitement.",
+      "certificate_clause": "Une attestation de présence délivrée par l'organisme agréé vous sera remise à l'issue de la formation lors de ma reprise de fonctions.",
+      "animateur_clause": "Cette demande est présentée au titre de l'exercice de responsabilités syndicales ou d'animation de stage, conformément aux dispositions applicables aux agents publics.",
+      "standard_clause": "Cette demande s'inscrit dans la limite légale de 12 jours ouvrables par an ouverte à l'ensemble des agents publics, titulaires ou contractuels."
+    },
+    "fpt": {
+      "id": "fpt",
+      "label": "Fonction publique Territoriale (FPT)",
+      "short_label": "FPT",
+      "law_reference": "Code général de la fonction publique, articles L. 215-1 à L. 215-2 et décret n° 85-552 du 22 mai 1985",
+      "subject": "Demande de congé pour formation syndicale (Fonction publique territoriale)",
+      "default_recipient_role": "Madame, Monsieur le Maire / l'Autorité territoriale",
+      "employer_label": "Collectivité territoriale / Établissement public",
+      "job_label": "Grade / Cadre d'emplois / Service",
+      "remuneration_clause": "Conformément aux articles L. 215-1 à L. 215-2 du Code général de la fonction publique et au décret n° 85-552 du 22 mai 1985 relatif à l'attribution aux agents de la fonction publique territoriale du congé pour formation syndicale, ce congé donne lieu au maintien intégral de mon traitement.",
+      "certificate_clause": "Une attestation constatant ma présence effective au stage, délivrée par l'organisme agréé, vous sera remise dès mon retour en service.",
+      "animateur_clause": "Cette demande est formulée au titre de responsabilités syndicales ou d'animation de formation syndicale, conformément aux textes en vigueur.",
+      "standard_clause": "Cette demande s'inscrit dans la limite légale de 12 jours ouvrables par an ouverte aux agents territoriaux titulaires et contractuels."
+    },
+    "fph": {
+      "id": "fph",
+      "label": "Fonction publique Hospitalière (FPH)",
+      "short_label": "FPH",
+      "law_reference": "Code général de la fonction publique, articles L. 215-1 à L. 215-2 et décret n° 88-676 du 6 mai 1988",
+      "subject": "Demande de congé pour formation syndicale (Fonction publique hospitalière)",
+      "default_recipient_role": "Madame, Monsieur le Directeur de l'établissement",
+      "employer_label": "Centre hospitalier / Établissement médico-social",
+      "job_label": "Grade / Unité / Service",
+      "remuneration_clause": "Conformément aux articles L. 215-1 à L. 215-2 du Code général de la fonction publique et au décret n° 88-676 du 6 mai 1988 relatif à l'attribution du congé pour formation syndicale dans la fonction publique hospitalière, ce congé donne lieu au maintien intégral de mon traitement.",
+      "certificate_clause": "À l'issue de la session, une attestation de fréquentation effective délivrée par l'organisme agréé vous sera remise dès ma reprise de service.",
+      "animateur_clause": "Cette demande s'inscrit dans le cadre de l'exercice de responsabilités syndicales ou d'animation de stage au sein de l'organisation syndicale.",
+      "standard_clause": "Cette demande s'inscrit dans la limite légale de 12 jours ouvrables par an ouverte aux agents hospitaliers titulaires et contractuels."
+    }
+  },
+  "request_types": [
+    {
+      "id": "standard",
+      "label": "Congé standard (12 jours ouvrables / an)",
+      "max_days": 12
+    },
+    {
+      "id": "animateur",
+      "label": "Animateur / Responsable syndical (18 jours ouvrables / an)",
+      "max_days": 18
+    }
+  ],
+  "delivery_modes": [
+    {
+      "id": "lrar",
+      "label": "Lettre recommandée avec accusé de réception (LRAR)",
+      "header_mention": "Lettre recommandée avec accusé de réception (LRAR)",
+      "include_receipt": false
+    },
+    {
+      "id": "main_propre",
+      "label": "Lettre remise en main propre contre décharge",
+      "header_mention": "Lettre remise en main propre contre décharge (en double exemplaire)",
+      "include_receipt": true,
+      "receipt_title": "Récépissé de remise en main propre contre décharge",
+      "receipt_text": "Reçu en main propre en double exemplaire le : ____ / ____ / ________\nNom, qualité, signature et cachet de l'employeur / de l'administration :"
+    }
+  ],
+  "stage_presets": [
+    "Accueil syndical / Niveau 1",
+    "S'impliquer dans la CGT",
+    "Participer à la vie de la CGT",
+    "Formation Élus CSE / CSSCT",
+    "Santé, sécurité et conditions de travail",
+    "Autre stage — saisie libre"
+  ],
+  "default_organism": "La Formation Syndicale CGT (organisme agréé par arrêté ministériel) — stage organisé par l'Union Locale CGT Foix Haute-Ariège / UD CGT 09",
+  "politeness_formula": "Dans l'attente de votre confirmation, je vous prie d'agréer, {recipient_salutation}, l'expression de mes salutations distinguées."
+}
