@@ -10,16 +10,16 @@
 
 ## 1. Cohabitation sur le namespace `/wp-json/ul-cgt/v1/`
 
-Les extensions `cgt-wp-forms` et `cgt-wp-outils` partagent le namespace `ul-cgt/v1` sans aucune collision de route :
+Les extensions `cgt-wp-forms`, `cgt-wp-outils` et `cgt-wp-militant` partagent le namespace `ul-cgt/v1` sans aucune collision de route :
 
 | Extension | Méthode | Route | Auth / Sécurité |
 | --- | --- | --- | --- |
 | `cgt-wp-forms` | `GET` | `/forms/challenge` | Public |
 | `cgt-wp-forms` | `POST` | `/forms/contact`, `/forms/adhesion`, `/forms/permanence`, `/submit-form` | `X-CGT-App-Key` (mobile) ou Nonce + PoW (web) |
 | **`cgt-wp-outils`** | **`GET`** | **`/sync-manifest`** | Public (`Cache-Control: public, max-age=60`) |
-| **`cgt-wp-outils`** | **`GET`** | **`/livret-data`** | Public (`Cache-Control: public, max-age=120`) |
+| **`cgt-wp-outils`** | **`GET`** | **`/livret-data`** | Public (`Cache-Control: public, max-age=120`) — audience `public` uniquement |
 | **`cgt-wp-outils`** | **`GET`** | **`/outils-data`** | Public (`Cache-Control: public, max-age=300`) |
-| **`cgt-wp-outils`** | **`POST`** | **`/verify-militant`** | Public + Rate Limiting IP SHA-256 (**10 essais / 15 min**) + `password_verify()` |
+| `cgt-wp-militant` | `POST` | `/verify-militant` | Portée par `cgt-wp-militant` (`no-store`, rate-limiting IP). `cgt-wp-outils` enrichit la réponse validée via le filtre `cgt_militant_verified_payload`. |
 
 ---
 
@@ -35,7 +35,7 @@ Les extensions `cgt-wp-forms` et `cgt-wp-outils` partagent le namespace `ul-cgt/
 
 ---
 
-## 3. Spécification détaillée des 4 endpoints
+## 3. Spécification détaillée des 3 endpoints directs & enrichissement `cgt-wp-militant`
 
 ### A. `GET /wp-json/ul-cgt/v1/sync-manifest`
 
@@ -224,26 +224,30 @@ Expose exactement les mêmes définitions JSON (`decision_trees.vss` et `letter_
 
 ---
 
-### D. `POST /wp-json/ul-cgt/v1/verify-militant`
+### D. `POST /wp-json/ul-cgt/v1/verify-militant` *(portée par `cgt-wp-militant` + enrichissement passif `cgt-wp-outils`)*
 
-**Content-Type :** `application/json`  
-**Sécurité :**
-- Rate Limiting par empreinte IP salée SHA-256 (`hash('sha256', $ip . '|' . wp_salt('auth'))`) : **maximum 10 essais par fenêtre glissante de 15 minutes** (aucune IP brute enregistrée).
-- Comparaison cryptographique via `password_verify()` contre le hash configuré dans **Outils CGT > Réglages > Espace Militant**.
-- En-tête `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`.
+> **Migration v1.1.0 :** Cette route n'est **plus** enregistrée par `cgt-wp-outils`. Elle appartient exclusivement à **`cgt-wp-militant`** (qui assure le chiffrement, la rotation, le rate-limiting IP et l'en-tête `Cache-Control: no-store`).
+
+Lorsque `cgt-wp-militant` valide le code (`$payload['valid'] === true`), elle applique le filtre WordPress `cgt_militant_verified_payload`. `cgt-wp-outils` s'y branche passivement (`CGT_Outils_Rest_Api::inject_militant_sheets`) pour injecter :
+- `militant_sheets` : fiches `cgt_ressource` publiées d'audience `militant` au format DTO exact (13 clés inchangées pour `cgt-mobile-app`) ;
+- `trainings` : prochains stages de formation syndicale issus de `cgt-wp-calendar` (si non déjà fournis dans `$payload`) ;
+- `fcm_topic` : topic Push FCM militant (si non déjà fourni dans `$payload`, défaut `syndique`).
+
+Si `$payload['valid'] !== true`, `cgt-wp-outils` retourne `$payload` intact sans rien exposer.
 
 #### Requête
 ```json
 {
-  "code": "CGT09"
+  "code": "CGT-7K4M-9P2X"
 }
 ```
 
-#### Réponse `200 OK` (code valide)
+#### Réponse `200 OK` (code valide, payload combiné `cgt-wp-militant` + `cgt-wp-outils`)
 ```json
 {
   "valid": true,
-  "message": "Espace militant déverrouillé.",
+  "grace_period": false,
+  "grace_until": null,
   "fcm_topic": "syndique",
   "militant_sheets": [
     {
@@ -278,22 +282,8 @@ Expose exactement les mêmes définitions JSON (`decision_trees.vss` et `letter_
 }
 ```
 
-#### Réponse `401 Unauthorized` (code invalide)
-```json
-{
-  "valid": false,
-  "message": "Code militant incorrect."
-}
-```
-
-#### Réponse `429 Too Many Requests` (limite 10 essais / 15 min dépassée)
-```json
-{
-  "valid": false,
-  "code": "cgt_outils_rate_limited",
-  "message": "Trop de tentatives. Veuillez réessayer dans 15 minutes."
-}
-```
+#### Réponses d'erreur (`401` / `429`)
+Émises directement par `cgt-wp-militant` (voir `cgt-wp-militant/docs/SPEC.md` §5.1).
 
 ---
 
@@ -304,5 +294,7 @@ Expose exactement les mêmes définitions JSON (`decision_trees.vss` et `letter_
 const val OUTILS_SYNC_MANIFEST = "$FORMS_V1_BASE_URL/sync-manifest"
 const val OUTILS_LIVRET_DATA = "$FORMS_V1_BASE_URL/livret-data"
 const val OUTILS_SCHEMAS_DATA = "$FORMS_V1_BASE_URL/outils-data"
+
+// Extension cgt-wp-militant (enrichie passivement par cgt-wp-outils via cgt_militant_verified_payload)
 const val OUTILS_VERIFY_MILITANT = "$FORMS_V1_BASE_URL/verify-militant"
 ```

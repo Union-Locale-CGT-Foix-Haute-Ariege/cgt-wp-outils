@@ -3,7 +3,8 @@
  * Pont optionnel sans erreur fatale vers l'extension compagnon `cgt-wp-calendar`.
  *
  * Permet d'afficher les prochains stages de formation syndicale (taxonomie `cgt_event_type`,
- * terme `formation-syndicale`) dans le module CFESES et dans l'API Mobile `/verify-militant`,
+ * terme `formation-syndicale`) dans le module CFESES et dans l'enrichissement API Mobile
+ * (filtre `cgt_militant_verified_payload` de `cgt-wp-militant`),
  * avec pré-remplissage en un clic du générateur (intitulé + dates début/fin).
  *
  * @package CGT_Outils

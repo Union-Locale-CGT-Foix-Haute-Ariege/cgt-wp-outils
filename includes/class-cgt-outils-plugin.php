@@ -13,9 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class CGT_Outils_Plugin {
 
-	public const OPTION_SETTINGS   = 'cgt_outils_settings';
-	public const OPTION_SECRETS    = 'cgt_outils_secrets';
-	public const OPTION_TIMESTAMPS = 'cgt_outils_timestamps';
+	public const OPTION_SETTINGS           = 'cgt_outils_settings';
+	public const OPTION_SECRETS            = 'cgt_outils_secrets';
+	public const OPTION_TIMESTAMPS         = 'cgt_outils_timestamps';
+	public const OPTION_PURGED_MILITANT_V1 = 'cgt_outils_purged_militant_secret_v1';
 
 	private static ?self $instance = null;
 
@@ -57,6 +58,9 @@ class CGT_Outils_Plugin {
 		if ( is_admin() ) {
 			CGT_Outils_Admin::init();
 		}
+
+		// Purge unique et idempotente des anciens secrets/transients Code Militant (délégué à cgt-wp-militant).
+		add_action( 'init', array( __CLASS__, 'maybe_purge_legacy_militant_secret' ), 20 );
 
 		// Chargement conditionnel des assets front-end.
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_and_maybe_enqueue_assets' ), 20 );
@@ -144,7 +148,7 @@ class CGT_Outils_Plugin {
 	}
 
 	/**
-	 * Lit les secrets non-autoloadés (hash du code militant, token GitHub optionnel).
+	 * Lit les secrets non-autoloadés (token GitHub optionnel).
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -155,9 +159,7 @@ class CGT_Outils_Plugin {
 		return wp_parse_args(
 			$secrets,
 			array(
-				'militant_code_hash'       => '',
-				'militant_code_updated_at' => 0,
-				'github_token'             => '',
+				'github_token' => '',
 			)
 		);
 	}
@@ -174,7 +176,77 @@ class CGT_Outils_Plugin {
 	}
 
 	/**
-	 * Initialise l'état par défaut non destructif (horodatages et hash militant initial).
+	 * Indique de façon défensive si l'extension compagnon `cgt-wp-militant` est active et prête.
+	 */
+	public static function is_militant_plugin_active(): bool {
+		return function_exists( 'cgt_militant_is_active' ) && true === cgt_militant_is_active();
+	}
+
+	/**
+	 * Indique de façon Fail-Closed si le visiteur dispose d'une session militante valide.
+	 */
+	public static function is_militant_unlocked(): bool {
+		return function_exists( 'cgt_militant_is_unlocked' ) && true === cgt_militant_is_unlocked();
+	}
+
+	/**
+	 * Purge unique et idempotente des reliquats d'ancien Code Militant en base
+	 * (sans jamais toucher au token GitHub ni aux autres réglages).
+	 */
+	public static function maybe_purge_legacy_militant_secret(): void {
+		if ( get_option( self::OPTION_PURGED_MILITANT_V1 ) ) {
+			return;
+		}
+
+		$secrets = get_option( self::OPTION_SECRETS, null );
+		if ( is_array( $secrets ) ) {
+			$had_legacy_secret = array_key_exists( 'militant_code_hash', $secrets )
+				|| array_key_exists( 'militant_code_updated_at', $secrets )
+				|| array_key_exists( 'militant_code', $secrets );
+
+			if ( $had_legacy_secret ) {
+				unset(
+					$secrets['militant_code_hash'],
+					$secrets['militant_code_updated_at'],
+					$secrets['militant_code']
+				);
+				update_option( self::OPTION_SECRETS, $secrets, false );
+			}
+		}
+
+		$settings = get_option( self::OPTION_SETTINGS, null );
+		if ( is_array( $settings ) ) {
+			$had_legacy_setting = array_key_exists( 'militant_code_hash', $settings )
+				|| array_key_exists( 'militant_code', $settings )
+				|| array_key_exists( 'espace_militant_hash', $settings );
+
+			if ( $had_legacy_setting ) {
+				unset(
+					$settings['militant_code_hash'],
+					$settings['militant_code'],
+					$settings['espace_militant_hash']
+				);
+				update_option( self::OPTION_SETTINGS, $settings, true );
+				self::$settings_cache = null;
+			}
+		}
+
+		global $wpdb;
+		if ( isset( $wpdb ) && is_object( $wpdb ) && isset( $wpdb->options ) ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+					$wpdb->esc_like( '_transient_cgt_outils_rl_mil_' ) . '%',
+					$wpdb->esc_like( '_transient_timeout_cgt_outils_rl_mil_' ) . '%'
+				)
+			);
+		}
+
+		update_option( self::OPTION_PURGED_MILITANT_V1, time(), true );
+	}
+
+	/**
+	 * Initialise l'état par défaut non destructif (horodatages de synchro mobile).
 	 */
 	public static function ensure_initial_state(): void {
 		$now        = time();
@@ -189,17 +261,6 @@ class CGT_Outils_Plugin {
 					'last_outils_update'   => $now,
 				),
 				false
-			);
-		}
-
-		// Initialise le hash militant par défaut (« CGT09 ») uniquement s'il n'a jamais été défini.
-		$secrets = self::get_secrets();
-		if ( '' === (string) $secrets['militant_code_hash'] ) {
-			self::update_secrets(
-				array(
-					'militant_code_hash'       => password_hash( 'CGT09', PASSWORD_DEFAULT ),
-					'militant_code_updated_at' => $now,
-				)
 			);
 		}
 	}

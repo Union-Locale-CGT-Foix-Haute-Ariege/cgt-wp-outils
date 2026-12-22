@@ -7,7 +7,10 @@
  * - GET  /wp-json/ul-cgt/v1/sync-manifest   (Public, Cache-Control)
  * - GET  /wp-json/ul-cgt/v1/livret-data     (Public, payload hors-ligne Room KMP)
  * - GET  /wp-json/ul-cgt/v1/outils-data     (Public, arbres JSON & générateurs)
- * - POST /wp-json/ul-cgt/v1/verify-militant (Rate Limiting IP SHA-256 : 10 essais / 15 min)
+ *
+ * Passerelle passive vers `cgt-wp-militant` :
+ * - Filtre `cgt_militant_verified_payload` pour injecter `militant_sheets`, `trainings` et `fcm_topic`
+ *   uniquement après validation explicite du Code Militant (`valid === true`).
  *
  * @package CGT_Outils
  */
@@ -20,20 +23,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class CGT_Outils_Rest_Api {
 
-	public const NAMESPACE          = 'ul-cgt/v1';
-	public const SCHEMA_VERSION     = 1;
-	public const RATE_LIMIT_MAX     = 10;
-	public const RATE_LIMIT_WINDOW  = 15 * MINUTE_IN_SECONDS;
+	public const NAMESPACE      = 'ul-cgt/v1';
+	public const SCHEMA_VERSION = 1;
 
 	/**
-	 * Enregistre les routes sur `rest_api_init`.
+	 * Enregistre les routes sur `rest_api_init` et le filtre passif vers `cgt-wp-militant`.
 	 */
 	public static function init(): void {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+		add_filter( 'cgt_militant_verified_payload', array( __CLASS__, 'inject_militant_sheets' ), 10, 2 );
 	}
 
 	/**
-	 * Déclare les 4 endpoints REST sur le namespace `ul-cgt/v1`.
+	 * Déclare les 3 endpoints REST publics sur le namespace `ul-cgt/v1`.
 	 */
 	public static function register_routes(): void {
 		register_rest_route(
@@ -63,24 +65,6 @@ class CGT_Outils_Rest_Api {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( __CLASS__, 'get_outils_data' ),
 				'permission_callback' => '__return_true',
-			)
-		);
-
-		register_rest_route(
-			self::NAMESPACE,
-			'/verify-militant',
-			array(
-				'methods'             => WP_REST_Server::CREATABLE,
-				'callback'            => array( __CLASS__, 'verify_militant' ),
-				'permission_callback' => '__return_true',
-				'args'                => array(
-					'code' => array(
-						'required'          => true,
-						'type'              => 'string',
-						'sanitize_callback' => static fn( mixed $val ): string => trim( sanitize_text_field( (string) $val ) ),
-						'validate_callback' => static fn( mixed $val ): bool => is_string( $val ) && '' !== trim( $val ) && strlen( $val ) <= 128,
-					),
-				),
 			)
 		);
 	}
@@ -203,82 +187,47 @@ class CGT_Outils_Rest_Api {
 	}
 
 	/**
-	 * POST /wp-json/ul-cgt/v1/verify-militant
+	 * Injecte les fiches et modèles d'audience "militant" dans la réponse de `cgt-wp-militant`
+	 * après validation réussie du Code Militant pour l'application mobile.
 	 *
-	 * Vérifie le code militant via `password_verify()` avec Rate Limiting strict
-	 * par empreinte IP salée SHA-256 (max 10 essais / 15 min).
+	 * @param array<string, mixed> $payload Payload initial construit par cgt-wp-militant.
+	 * @param mixed                $request Instance WP_REST_Request éventuelle.
+	 * @return array<string, mixed>
 	 */
-	public static function verify_militant( WP_REST_Request $request ): WP_REST_Response {
-		$rate_key = self::get_rate_limit_key();
-		$attempts = self::get_recent_rate_limit_hits( $rate_key );
-
-		if ( count( $attempts ) >= self::RATE_LIMIT_MAX ) {
-			$response = new WP_REST_Response(
-				array(
-					'valid'   => false,
-					'code'    => 'cgt_outils_rate_limited',
-					'message' => __( 'Trop de tentatives. Veuillez réessayer dans 15 minutes.', 'cgt-wp-outils' ),
-				),
-				429
-			);
-			$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
-			$response->header( 'Retry-After', (string) self::RATE_LIMIT_WINDOW );
-			return $response;
+	public static function inject_militant_sheets( array $payload, mixed $request = null ): array {
+		// Sécurité défensive : n'injecter aucune donnée si cgt-wp-militant n'a pas validé explicitement le code.
+		if ( empty( $payload['valid'] ) || true !== $payload['valid'] ) {
+			return $payload;
 		}
 
-		$json_params = $request->get_json_params();
-		$raw_code    = is_array( $json_params ) && isset( $json_params['code'] )
-			? (string) $json_params['code']
-			: (string) $request->get_param( 'code' );
-		$code        = trim( sanitize_text_field( $raw_code ) );
+		$payload['militant_sheets'] = self::get_formatted_militant_sheets();
 
-		$secrets = CGT_Outils_Plugin::get_secrets();
-		$hash    = (string) ( $secrets['militant_code_hash'] ?? '' );
-
-		// Enregistre la tentative dans la fenêtre glissante de 15 minutes.
-		$attempts[] = time();
-		set_transient( $rate_key, $attempts, self::RATE_LIMIT_WINDOW );
-
-		$is_valid = '' !== $code && '' !== $hash && password_verify( $code, $hash );
-		if ( ! $is_valid ) {
-			$response = new WP_REST_Response(
-				array(
-					'valid'   => false,
-					'message' => __( 'Code militant incorrect.', 'cgt-wp-outils' ),
-				),
-				401
-			);
-			$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
-			return $response;
+		if ( ! isset( $payload['trainings'] ) || ! is_array( $payload['trainings'] ) || empty( $payload['trainings'] ) ) {
+			$payload['trainings'] = self::format_trainings_for_mobile( CGT_Outils_Calendar_Bridge::get_upcoming_trainings( 8 ) );
 		}
 
+		if ( empty( $payload['fcm_topic'] ) ) {
+			$fcm_topic = sanitize_key( (string) CGT_Outils_Plugin::get_setting( 'militant_fcm_topic', 'syndique' ) );
+			$payload['fcm_topic'] = '' !== $fcm_topic ? $fcm_topic : 'syndique';
+		}
+
+		return $payload;
+	}
+
+	/**
+	 * Retourne les fiches `cgt_ressource` d'audience "militant" au format DTO exact attendu par `cgt-mobile-app`.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function get_formatted_militant_sheets(): array {
 		$militant_raw = CGT_Outils_Post_Types::query_ressources(
 			array(
 				'audience' => 'militant',
 				'limit'    => 100,
 			)
 		);
-		$militant_sheets = array_map( array( __CLASS__, 'format_sheet_dto' ), $militant_raw );
 
-		$trainings = self::format_trainings_for_mobile( CGT_Outils_Calendar_Bridge::get_upcoming_trainings( 8 ) );
-		$fcm_topic = sanitize_key( (string) CGT_Outils_Plugin::get_setting( 'militant_fcm_topic', 'syndique' ) );
-		if ( '' === $fcm_topic ) {
-			$fcm_topic = 'syndique';
-		}
-
-		$response = new WP_REST_Response(
-			array(
-				'valid'           => true,
-				'message'         => __( 'Espace militant déverrouillé.', 'cgt-wp-outils' ),
-				'fcm_topic'       => $fcm_topic,
-				'militant_sheets' => $militant_sheets,
-				'trainings'       => $trainings,
-			),
-			200
-		);
-		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
-
-		return $response;
+		return array_map( array( __CLASS__, 'format_sheet_dto' ), $militant_raw );
 	}
 
 	/**
@@ -424,39 +373,5 @@ class CGT_Outils_Rest_Api {
 
 		$filtered = apply_filters( 'cgt_outils_emergency_checklist', $steps );
 		return is_array( $filtered ) ? $filtered : $steps;
-	}
-
-	/**
-	 * Calcule la clé de transient Rate Limiting à partir de l'empreinte SHA-256 salée de l'IP.
-	 */
-	private static function get_rate_limit_key(): string {
-		$raw_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$valid  = filter_var( $raw_ip, FILTER_VALIDATE_IP );
-		$ip     = is_string( $valid ) ? $valid : '0.0.0.0';
-
-		$filtered = (string) apply_filters( 'cgt_outils_client_ip', $ip );
-		$checked  = filter_var( $filtered, FILTER_VALIDATE_IP );
-		$final_ip = is_string( $checked ) ? $checked : $ip;
-
-		$ip_hash = hash( 'sha256', $final_ip . '|' . wp_salt( 'auth' ) );
-		return 'cgt_outils_rl_mil_' . substr( $ip_hash, 0, 32 );
-	}
-
-	/**
-	 * Retourne les horodatages des tentatives encore dans la fenêtre glissante de 15 minutes.
-	 *
-	 * @return array<int, int>
-	 */
-	private static function get_recent_rate_limit_hits( string $key ): array {
-		$stored = get_transient( $key );
-		$hits   = is_array( $stored ) ? $stored : array();
-		$now    = time();
-
-		return array_values(
-			array_filter(
-				array_map( 'intval', $hits ),
-				static fn( int $ts ): bool => ( $now - $ts ) < self::RATE_LIMIT_WINDOW
-			)
-		);
 	}
 }

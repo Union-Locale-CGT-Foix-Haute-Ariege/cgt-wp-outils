@@ -266,6 +266,7 @@ class CGT_Outils_Shortcodes {
 	public static function render_ressources( array|string $atts = array() ): string {
 		$atts = shortcode_atts(
 			array(
+				'audience'      => 'public',
 				'theme'         => '',
 				'type'          => '',
 				'limit'         => 12,
@@ -275,12 +276,24 @@ class CGT_Outils_Shortcodes {
 			'cgt_ressources'
 		);
 
+		$requested_audience = sanitize_key( (string) $atts['audience'] );
+		if ( 'militant' === $requested_audience ) {
+			$can_view_militant = CGT_Outils_Plugin::is_militant_unlocked();
+			if ( ! $can_view_militant ) {
+				// Fail-Closed strict : aucune requête exécutée et aucun HTML émis tant que la session militante n'est pas ouverte.
+				return '';
+			}
+			$audience = 'militant';
+		} else {
+			$audience = 'public';
+		}
+
 		wp_enqueue_style( 'cgt-outils' );
 		wp_enqueue_script( 'cgt-outils-vss' );
 
 		$items = CGT_Outils_Post_Types::query_ressources(
 			array(
-				'audience' => 'public',
+				'audience' => $audience,
 				'theme'    => sanitize_title( (string) $atts['theme'] ),
 				'type'     => sanitize_key( (string) $atts['type'] ),
 				'limit'    => max( 1, min( 100, (int) $atts['limit'] ) ),

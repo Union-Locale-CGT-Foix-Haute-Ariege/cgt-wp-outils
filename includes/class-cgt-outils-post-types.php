@@ -27,6 +27,13 @@ class CGT_Outils_Post_Types {
 	public static function init(): void {
 		add_action( 'init', array( __CLASS__, 'register_all' ), 5 );
 
+		// Verrouillage Fail-Closed des fiches `cgt_ressource` d'audience "militant".
+		add_filter( 'rest_cgt_ressource_query', array( __CLASS__, 'filter_rest_ressource_query' ), 10, 2 );
+		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'guard_wp_v2_ressource_rest' ), 10, 3 );
+		add_filter( 'wp_sitemaps_post_types', array( __CLASS__, 'exclude_cpts_from_sitemaps' ) );
+		add_action( 'pre_get_posts', array( __CLASS__, 'filter_public_queries' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'guard_singular_militant_ressource' ) );
+
 		if ( is_admin() ) {
 			add_action( 'add_meta_boxes', array( __CLASS__, 'register_meta_boxes' ) );
 			add_action( 'save_post_' . self::CPT_RESSOURCE, array( __CLASS__, 'save_ressource_meta' ), 10, 2 );
@@ -171,6 +178,153 @@ class CGT_Outils_Post_Types {
 	}
 
 	/**
+	 * Construit la clause `meta_query` excluant les fiches `cgt_ressource` marquées "militant".
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function get_public_audience_meta_query(): array {
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => '_cgt_ressource_audience',
+				'compare' => 'NOT EXISTS',
+			),
+			array(
+				'key'     => '_cgt_ressource_audience',
+				'value'   => 'militant',
+				'compare' => '!=',
+			),
+		);
+	}
+
+	/**
+	 * Garde-fou Fail-Closed sur les routes natives `/wp/v2/cgt_ressource`.
+	 * Préserve l'éditeur Gutenberg en back-office (`edit_posts`), bloque tout accès public.
+	 *
+	 * @param mixed                  $response Réponse pré-calculée.
+	 * @param array<string, mixed>   $handler  Callback de route.
+	 * @param WP_REST_Request        $request  Requête REST courante.
+	 * @return mixed
+	 */
+	public static function guard_wp_v2_ressource_rest( mixed $response, array $handler, WP_REST_Request $request ): mixed {
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$route = (string) $request->get_route();
+		if (
+			( $route === '/wp/v2/' . self::CPT_RESSOURCE || str_starts_with( $route, '/wp/v2/' . self::CPT_RESSOURCE . '/' ) )
+			&& ! current_user_can( 'edit_posts' )
+		) {
+			return new WP_Error(
+				'cgt_outils_rest_forbidden',
+				__( 'Accès restreint aux rédacteurs autorisés.', 'cgt-wp-outils' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Défense en profondeur sur les requêtes REST `/wp/v2/cgt_ressource`.
+	 *
+	 * @param array<string, mixed> $args    Arguments WP_Query REST.
+	 * @param WP_REST_Request      $request Requête REST courante.
+	 * @return array<string, mixed>
+	 */
+	public static function filter_rest_ressource_query( array $args, WP_REST_Request $request ): array {
+		if ( current_user_can( 'edit_posts' ) ) {
+			return $args;
+		}
+
+		$existing_meta = isset( $args['meta_query'] ) && is_array( $args['meta_query'] ) ? $args['meta_query'] : array();
+		$existing_meta[] = self::get_public_audience_meta_query();
+		if ( count( $existing_meta ) > 1 ) {
+			$existing_meta['relation'] = 'AND';
+		}
+		$args['meta_query'] = $existing_meta;
+
+		return $args;
+	}
+
+	/**
+	 * Exclut les CPT internes `cgt_ressource` et `cgt_annuaire` des sitemaps XML natifs.
+	 *
+	 * @param array<string, mixed> $post_types Types de contenu exposés au sitemap.
+	 * @return array<string, mixed>
+	 */
+	public static function exclude_cpts_from_sitemaps( array $post_types ): array {
+		unset( $post_types[ self::CPT_RESSOURCE ], $post_types[ self::CPT_ANNUAIRE ] );
+		return $post_types;
+	}
+
+	/**
+	 * Exclut côté SQL les fiches `cgt_ressource` d'audience "militant" des requêtes publiques
+	 * (recherche, archives, requêtes mixtes `'any'`) lorsque la session militante n'est pas ouverte.
+	 */
+	public static function filter_public_queries( WP_Query $query ): void {
+		if ( is_admin() || current_user_can( 'edit_posts' ) || CGT_Outils_Plugin::is_militant_unlocked() ) {
+			return;
+		}
+
+		$post_type = $query->get( 'post_type' );
+		$targets_ressource = false;
+
+		if ( $query->is_search() ) {
+			$targets_ressource = true;
+		} elseif ( self::CPT_RESSOURCE === $post_type || 'any' === $post_type ) {
+			$targets_ressource = true;
+		} elseif ( is_array( $post_type ) && ( in_array( self::CPT_RESSOURCE, $post_type, true ) || in_array( 'any', $post_type, true ) ) ) {
+			$targets_ressource = true;
+		}
+
+		if ( ! $targets_ressource ) {
+			return;
+		}
+
+		$meta_query = $query->get( 'meta_query' );
+		$meta_query = is_array( $meta_query ) ? $meta_query : array();
+		$meta_query[] = self::get_public_audience_meta_query();
+		if ( count( $meta_query ) > 1 && ! isset( $meta_query['relation'] ) ) {
+			$meta_query['relation'] = 'AND';
+		}
+
+		$query->set( 'meta_query', $meta_query );
+	}
+
+	/**
+	 * Bloque l'accès single direct (404 stricte) à toute fiche `cgt_ressource` marquée "militant"
+	 * sans session militante active ni droit d'édition.
+	 */
+	public static function guard_singular_militant_ressource(): void {
+		if ( ! is_singular( self::CPT_RESSOURCE ) ) {
+			return;
+		}
+
+		$post_id = (int) get_queried_object_id();
+		if ( $post_id <= 0 ) {
+			return;
+		}
+
+		$audience = (string) get_post_meta( $post_id, '_cgt_ressource_audience', true );
+		if ( 'militant' !== $audience ) {
+			return;
+		}
+
+		if ( current_user_can( 'edit_posts' ) || CGT_Outils_Plugin::is_militant_unlocked() ) {
+			return;
+		}
+
+		global $wp_query;
+		if ( isset( $wp_query ) && is_object( $wp_query ) && method_exists( $wp_query, 'set_404' ) ) {
+			$wp_query->set_404();
+		}
+		status_header( 404 );
+		nocache_headers();
+	}
+
+	/**
 	 * Libellés des types de ressources.
 	 *
 	 * @return array<string, string>
@@ -192,7 +346,7 @@ class CGT_Outils_Post_Types {
 	public static function get_audience_choices(): array {
 		return array(
 			'public'   => __( 'Public (Tous salariés & syndiqués)', 'cgt-wp-outils' ),
-			'militant' => __( 'Militant (Réservé Espace Militant / Élus sur l\'appli mobile)', 'cgt-wp-outils' ),
+			'militant' => __( 'Militant (Réservé Espace Militant / Élus — protégé par cgt-wp-militant)', 'cgt-wp-outils' ),
 		);
 	}
 
@@ -298,7 +452,19 @@ class CGT_Outils_Post_Types {
 							<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $audience, $key ); ?>><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
 					</select>
-					<p class="description"><?php esc_html_e( 'Les fiches « Militant » ne s\'affichent jamais publiquement sur le site et sont délivrées uniquement après vérification du code militant sur l\'application mobile.', 'cgt-wp-outils' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Les fiches « Militant » sont exclues par défaut de toutes les routes et vues publiques (comportement Fail-Closed) et délivrées uniquement après validation du Code Militant par cgt-wp-militant.', 'cgt-wp-outils' ); ?></p>
+					<?php if ( CGT_Outils_Plugin::is_militant_plugin_active() ) : ?>
+						<p class="description" style="margin-top:6px; color:#15803d;">
+							<?php esc_html_e( "Le contrôle d'accès par Code Militant est actif et géré par l'extension Code Militant (cgt-wp-militant).", 'cgt-wp-outils' ); ?>
+							<?php if ( current_user_can( 'manage_options' ) ) : ?>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=cgt-militant' ) ); ?>"><?php esc_html_e( 'Gérer dans Code Militant →', 'cgt-wp-outils' ); ?></a>
+							<?php endif; ?>
+						</p>
+					<?php else : ?>
+						<p class="description" style="margin-top:6px; color:#b45309;">
+							<?php esc_html_e( "Extension cgt-wp-militant non détectée : par sécurité, les ressources marquées « Militant » restent masquées au public et à l'application mobile tant que cgt-wp-militant n'est pas activée.", 'cgt-wp-outils' ); ?>
+						</p>
+					<?php endif; ?>
 				</td>
 			</tr>
 			<tr>
@@ -764,6 +930,22 @@ class CGT_Outils_Post_Types {
 		);
 		$args = wp_parse_args( $args, $defaults );
 
+		$filter_aud = sanitize_key( (string) $args['audience'] );
+		if ( ! in_array( $filter_aud, array( 'public', 'militant' ), true ) ) {
+			// Comportement Fail-Closed : toute valeur inconnue (ou 'all') est restreinte à 'public'.
+			$filter_aud = 'public';
+		}
+
+		$audience_meta_query = 'militant' === $filter_aud
+			? array(
+				array(
+					'key'     => '_cgt_ressource_audience',
+					'value'   => 'militant',
+					'compare' => '=',
+				),
+			)
+			: array( self::get_public_audience_meta_query() );
+
 		$query_args = array(
 			'post_type'              => self::CPT_RESSOURCE,
 			'post_status'            => 'publish',
@@ -772,6 +954,7 @@ class CGT_Outils_Post_Types {
 				'menu_order' => 'ASC',
 				'date'       => 'DESC',
 			),
+			'meta_query'             => $audience_meta_query,
 			'no_found_rows'          => true,
 			'update_post_meta_cache' => true,
 			'update_post_term_cache' => true,
@@ -801,10 +984,9 @@ class CGT_Outils_Post_Types {
 			update_object_term_cache( $post_ids, self::CPT_RESSOURCE );
 		}
 
-		$types_map      = self::get_ressource_types();
-		$filter_aud     = sanitize_key( (string) $args['audience'] );
-		$filter_type    = sanitize_key( (string) $args['type'] );
-		$items          = array();
+		$types_map   = self::get_ressource_types();
+		$filter_type = sanitize_key( (string) $args['type'] );
+		$items       = array();
 
 		foreach ( $posts as $post ) {
 			$post_id  = (int) $post->ID;
@@ -813,7 +995,7 @@ class CGT_Outils_Post_Types {
 				$audience = 'public';
 			}
 
-			if ( '' !== $filter_aud && 'all' !== $filter_aud && $audience !== $filter_aud ) {
+			if ( $audience !== $filter_aud ) {
 				continue;
 			}
 

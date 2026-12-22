@@ -3,7 +3,7 @@
  * Plugin Name:       CGT Foix Haute-Ariège — Boîte à Outils, VSS & Annuaire
  * Plugin URI:        https://github.com/Union-Locale-CGT-Foix-Haute-Ariege/cgt-wp-outils
  * Description:       Boîte à outils syndicale interactive (Formation CFESES, Espace VSS anonyme & Orientation, Annuaire local Ariège 09, Guides/Tracts PDF et API REST Mobile) pour l'Union Locale CGT Foix Haute-Ariège.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.3
  * Author:            Union Locale CGT Foix Haute-Ariège
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CGT_OUTILS_VERSION', '1.0.0' );
+define( 'CGT_OUTILS_VERSION', '1.1.0' );
 define( 'CGT_OUTILS_FILE', __FILE__ );
 define( 'CGT_OUTILS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CGT_OUTILS_URL', plugin_dir_url( __FILE__ ) );

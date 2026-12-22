@@ -5,7 +5,7 @@
  * - Tableau de bord (état des pages, compteurs, shortcodes, API Mobile)
  * - Fiches & Tracts (`cgt_ressource`) + Thèmes
  * - Annuaire Ariège (`cgt_annuaire`) + Thèmes & Communes
- * - Réglages (`cgt_outils_settings`) : Pages & 1-clic, CFESES, VSS, Espace Militant, GitHub Updater
+ * - Réglages (`cgt_outils_settings`) : Pages & 1-clic, CFESES, VSS, GitHub Updater
  *
  * @package CGT_Outils
  */
@@ -256,36 +256,8 @@ class CGT_Outils_Admin {
 			: (string) ( $existing['militant_fcm_topic'] ?? 'syndique' );
 		$clean['militant_fcm_topic'] = '' !== $topic ? $topic : 'syndique';
 
-		// Gestion sécurisée des secrets (jamais stockés en clair dans cgt_outils_settings).
+		// Gestion sécurisée du token GitHub optionnel (jamais stocké dans cgt_outils_settings).
 		if ( $is_form && current_user_can( 'manage_options' ) ) {
-			$new_militant_code = isset( $_POST['cgt_outils_new_militant_code'] )
-				? trim( sanitize_text_field( (string) wp_unslash( $_POST['cgt_outils_new_militant_code'] ) ) )
-				: '';
-
-			if ( '' !== $new_militant_code ) {
-				if ( strlen( $new_militant_code ) < 4 ) {
-					add_settings_error(
-						CGT_Outils_Plugin::OPTION_SETTINGS,
-						'cgt_outils_code_short',
-						__( 'Le code militant doit contenir au moins 4 caractères.', 'cgt-wp-outils' ),
-						'error'
-					);
-				} else {
-					CGT_Outils_Plugin::update_secrets(
-						array(
-							'militant_code_hash'       => password_hash( $new_militant_code, PASSWORD_DEFAULT ),
-							'militant_code_updated_at' => time(),
-						)
-					);
-					add_settings_error(
-						CGT_Outils_Plugin::OPTION_SETTINGS,
-						'cgt_outils_code_updated',
-						__( 'Nouveau code militant enregistré sous forme hashée (jamais stocké en clair).', 'cgt-wp-outils' ),
-						'updated'
-					);
-				}
-			}
-
 			if ( ! empty( $_POST['cgt_outils_clear_github_token'] ) ) {
 				CGT_Outils_Plugin::update_secrets( array( 'github_token' => '' ) );
 				CGT_Outils_GitHub_Updater::clear_caches();
@@ -550,6 +522,21 @@ class CGT_Outils_Admin {
 					<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=cgt-outils-settings' ) ); ?>"><?php esc_html_e( 'Ouvrir les réglages', 'cgt-wp-outils' ); ?></a>
 				</div>
 				<div class="card" style="margin:0; padding:16px 20px;">
+					<h2 style="margin:0 0 6px; font-size:15px;"><?php esc_html_e( 'Code Militant (cgt-wp-militant)', 'cgt-wp-outils' ); ?></h2>
+					<?php if ( CGT_Outils_Plugin::is_militant_plugin_active() ) : ?>
+						<p style="margin:0 0 10px; color:#15803d; font-weight:600;">
+							<?php esc_html_e( "Le contrôle d'accès par Code Militant est actif et géré par l'extension Code Militant (cgt-wp-militant).", 'cgt-wp-outils' ); ?>
+						</p>
+						<?php if ( current_user_can( 'manage_options' ) ) : ?>
+							<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=cgt-militant' ) ); ?>"><?php esc_html_e( 'Ouvrir Code Militant', 'cgt-wp-outils' ); ?></a>
+						<?php endif; ?>
+					<?php else : ?>
+						<p style="margin:0; color:#b45309; font-weight:600;">
+							<?php esc_html_e( "Extension cgt-wp-militant non détectée : par sécurité, les ressources marquées « Militant » restent masquées au public et à l'application mobile tant que cgt-wp-militant n'est pas activée.", 'cgt-wp-outils' ); ?>
+						</p>
+					<?php endif; ?>
+				</div>
+				<div class="card" style="margin:0; padding:16px 20px;">
 					<h2 style="margin:0 0 6px; font-size:15px;"><?php esc_html_e( 'Mises à jour GitHub', 'cgt-wp-outils' ); ?></h2>
 					<p style="margin:0 0 10px;">
 						<?php if ( ! empty( $updater_status['has_update'] ) ) : ?>
@@ -628,7 +615,7 @@ class CGT_Outils_Admin {
 					<tr><td><code>GET /wp-json/ul-cgt/v1/sync-manifest</code></td><td><?php esc_html_e( 'Horodatages de synchronisation différentielle pour cgt-mobile-app.', 'cgt-wp-outils' ); ?></td></tr>
 					<tr><td><code>GET /wp-json/ul-cgt/v1/livret-data</code></td><td><?php esc_html_e( 'Payload unifié Livret hors-ligne (fiches publiques, annuaire 09, conseillers, infos UL).', 'cgt-wp-outils' ); ?></td></tr>
 					<tr><td><code>GET /wp-json/ul-cgt/v1/outils-data</code></td><td><?php esc_html_e( 'Schémas JSON des arbres de décision (VSS) et générateurs (CFESES).', 'cgt-wp-outils' ); ?></td></tr>
-					<tr><td><code>POST /wp-json/ul-cgt/v1/verify-militant</code></td><td><?php esc_html_e( 'Vérification du code militant hashé (rate limit 10 essais / 15 min) + fiches militantes.', 'cgt-wp-outils' ); ?></td></tr>
+					<tr><td><code>POST /wp-json/ul-cgt/v1/verify-militant</code></td><td><?php esc_html_e( 'Route portée par cgt-wp-militant (enrichie passivement par cgt-wp-outils via le filtre cgt_militant_verified_payload).', 'cgt-wp-outils' ); ?></td></tr>
 				</tbody>
 			</table>
 		</div>
@@ -636,7 +623,7 @@ class CGT_Outils_Admin {
 	}
 
 	/**
-	 * Rendu de l'écran « Outils CGT > Réglages » (5 onglets).
+	 * Rendu de l'écran « Outils CGT > Réglages » (4 onglets).
 	 */
 	public static function render_settings_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -644,12 +631,11 @@ class CGT_Outils_Admin {
 		}
 
 		$settings       = CGT_Outils_Plugin::get_settings( true );
-		$secrets        = CGT_Outils_Plugin::get_secrets();
 		$updater_status = CGT_Outils_GitHub_Updater::get_status();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( (string) wp_unslash( $_GET['tab'] ) ) : 'pages';
-		if ( ! in_array( $active_tab, array( 'pages', 'cfeses', 'vss', 'militant', 'updates' ), true ) ) {
+		if ( ! in_array( $active_tab, array( 'pages', 'cfeses', 'vss', 'updates' ), true ) ) {
 			$active_tab = 'pages';
 		}
 
@@ -731,9 +717,8 @@ class CGT_Outils_Admin {
 				<a href="#pages" class="nav-tab <?php echo 'pages' === $active_tab ? 'nav-tab-active' : ''; ?>" data-cgt-tab="pages" role="tab" aria-selected="<?php echo 'pages' === $active_tab ? 'true' : 'false'; ?>"><?php esc_html_e( '1. Pages & Intégration', 'cgt-wp-outils' ); ?></a>
 				<a href="#cfeses" class="nav-tab <?php echo 'cfeses' === $active_tab ? 'nav-tab-active' : ''; ?>" data-cgt-tab="cfeses" role="tab" aria-selected="<?php echo 'cfeses' === $active_tab ? 'true' : 'false'; ?>"><?php esc_html_e( '2. Paramètres CFESES', 'cgt-wp-outils' ); ?></a>
 				<a href="#vss" class="nav-tab <?php echo 'vss' === $active_tab ? 'nav-tab-active' : ''; ?>" data-cgt-tab="vss" role="tab" aria-selected="<?php echo 'vss' === $active_tab ? 'true' : 'false'; ?>"><?php esc_html_e( '3. Paramètres VSS', 'cgt-wp-outils' ); ?></a>
-				<a href="#militant" class="nav-tab <?php echo 'militant' === $active_tab ? 'nav-tab-active' : ''; ?>" data-cgt-tab="militant" role="tab" aria-selected="<?php echo 'militant' === $active_tab ? 'true' : 'false'; ?>"><?php esc_html_e( '4. Espace Militant (Mobile)', 'cgt-wp-outils' ); ?></a>
 				<a href="#updates" class="nav-tab <?php echo 'updates' === $active_tab ? 'nav-tab-active' : ''; ?>" data-cgt-tab="updates" role="tab" aria-selected="<?php echo 'updates' === $active_tab ? 'true' : 'false'; ?>">
-					<?php esc_html_e( '5. Mises à jour GitHub', 'cgt-wp-outils' ); ?>
+					<?php esc_html_e( '4. Mises à jour GitHub', 'cgt-wp-outils' ); ?>
 					<?php if ( ! empty( $updater_status['has_update'] ) ) : ?>
 						<span style="display:inline-block;margin-left:5px;padding:0 6px;border-radius:999px;background:#d20012;color:#fff;font-size:11px;line-height:18px;">1</span>
 					<?php endif; ?>
@@ -831,44 +816,7 @@ class CGT_Outils_Admin {
 					<?php submit_button( __( 'Enregistrer les réglages', 'cgt-wp-outils' ) ); ?>
 				</div>
 
-				<!-- ONGLET 4 : ESPACE MILITANT (APPLI MOBILE) -->
-				<div data-cgt-panel="militant" <?php echo 'militant' !== $active_tab ? 'hidden' : ''; ?>>
-					<h2><?php esc_html_e( 'Espace Militant (Application Mobile cgt-mobile-app)', 'cgt-wp-outils' ); ?></h2>
-					<p class="description">
-						<?php esc_html_e( 'Utilisé par POST /wp-json/ul-cgt/v1/verify-militant (protégé par limitation 10 essais / 15 min par IP hashée SHA-256). Le code n\'est jamais conservé ni réaffiché en clair : seul son hash password_hash() est stocké.', 'cgt-wp-outils' ); ?>
-					</p>
-					<table class="form-table" role="presentation">
-						<tr>
-							<th scope="row"><?php esc_html_e( 'État actuel du code', 'cgt-wp-outils' ); ?></th>
-							<td>
-								<?php if ( ! empty( $secrets['militant_code_hash'] ) ) : ?>
-									<span style="color:#15803d; font-weight:700;"><?php esc_html_e( 'Configuré (hashé de façon sécurisée)', 'cgt-wp-outils' ); ?></span>
-									<?php if ( ! empty( $secrets['militant_code_updated_at'] ) ) : ?>
-										<span style="color:#64748b;"> — <?php echo esc_html( wp_date( 'd/m/Y à H:i', (int) $secrets['militant_code_updated_at'] ) ); ?></span>
-									<?php endif; ?>
-								<?php else : ?>
-									<span style="color:#b45309; font-weight:700;"><?php esc_html_e( 'Aucun code configuré', 'cgt-wp-outils' ); ?></span>
-								<?php endif; ?>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><label for="cgt_outils_new_militant_code"><?php esc_html_e( 'Définir un nouveau Code Militant', 'cgt-wp-outils' ); ?></label></th>
-							<td>
-								<input type="password" id="cgt_outils_new_militant_code" name="cgt_outils_new_militant_code" value="" class="regular-text" autocomplete="new-password" placeholder="<?php esc_attr_e( 'Laisser vide pour conserver le code actuel', 'cgt-wp-outils' ); ?>" />
-								<p class="description"><?php esc_html_e( 'Minimum 4 caractères. Lors de la première installation, le code initial est CGT09 : modifiez-le ici quand vous le souhaitez.', 'cgt-wp-outils' ); ?></p>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><label for="cgt_militant_topic"><?php esc_html_e( 'Topic Push FCM militant', 'cgt-wp-outils' ); ?></label></th>
-							<td>
-								<input type="text" id="cgt_militant_topic" name="<?php echo esc_attr( CGT_Outils_Plugin::OPTION_SETTINGS ); ?>[militant_fcm_topic]" value="<?php echo esc_attr( (string) $settings['militant_fcm_topic'] ); ?>" class="regular-text" />
-							</td>
-						</tr>
-					</table>
-					<?php submit_button( __( 'Enregistrer les réglages', 'cgt-wp-outils' ) ); ?>
-				</div>
-
-				<!-- ONGLET 5 : MISES À JOUR GITHUB & CONSERVATION -->
+				<!-- ONGLET 4 : MISES À JOUR GITHUB & CONSERVATION -->
 				<div data-cgt-panel="updates" <?php echo 'updates' !== $active_tab ? 'hidden' : ''; ?>>
 					<h2><?php esc_html_e( 'Mises à jour en un clic depuis GitHub', 'cgt-wp-outils' ); ?></h2>
 					<table class="form-table" role="presentation">

@@ -2,7 +2,7 @@
 
 **Organisation :** Union Locale CGT Foix Haute-Ariège (`https://cgt-fha.fr/`)  
 **Dépôt GitHub officiel :** `https://github.com/Union-Locale-CGT-Foix-Haute-Ariege/cgt-wp-outils`  
-**Version :** `1.0.0`  
+**Version :** `1.1.0`  
 **Prérequis :** WordPress 6.4+, PHP 8.3+, zéro dépendance externe (aucun jQuery, aucun build Node/Webpack/React, aucun CDN).  
 **Licence :** GPL-2.0-or-later
 
@@ -23,7 +23,9 @@
    - Annuaire local Ariège (09) pré-rempli de façon **idempotente** avec les **8 structures de référence** et filtrable sans rechargement par commune et par mission.
    - Définitions légales clés en accordéons HTML5 natifs (`<details>/<summary>`) et guides/tracts PDF.
 3. **Gestion éditoriale (`cgt_ressource` & `cgt_annuaire`) & API REST Mobile (`/wp-json/ul-cgt/v1/`) :**
-   - Alimente à la fois le site Web et le Livret hors-ligne / Espace Militant de `cgt-mobile-app`.
+   - Alimente à la fois le site Web et le Livret hors-ligne de `cgt-mobile-app` (`/sync-manifest`, `/livret-data`, `/outils-data`).
+   - La gestion du **Code Militant** (génération, chiffrement, rotation, liste blanche, récupération par e-mail et route `POST /wp-json/ul-cgt/v1/verify-militant`) est entièrement déléguée à l'extension compagnon **`cgt-wp-militant`**.
+   - `cgt-wp-outils` injecte passivement les fiches `cgt_ressource` d'audience `militant` (`militant_sheets`), les stages (`trainings`) et le `fcm_topic` via le filtre `cgt_militant_verified_payload`, avec verrouillage **Fail-Closed** sur tout le site public et `/wp/v2/` tant que `cgt-wp-militant` n'est pas active ou que la session militante n'est pas déverrouillée.
 
 ---
 
@@ -54,7 +56,7 @@
 | `[cgt_outil_cfeses]` | `show_calendar="1" show_resources="1"` | Module Formation syndicale, stages calendrier & générateur de demande de congé. |
 | `[cgt_outil_vss]` | `show_directory="1" show_definitions="1" show_resources="1"` | Espace VSS complet : Quitter vite, urgences, assistant 3 étapes, annuaire 09, définitions & guides. |
 | `[cgt_annuaire]` | `theme="vss" ville="" filtre_villes="1" filtre_missions="1" limit="100"` | Grille annuaire local filtrable (réutilisable pour `theme="conseillers-salarie-09"`). |
-| `[cgt_ressources]` | `theme="" type="" limit="12" filtre_themes="0"` | Grille des guides, fiches pratiques et tracts PDF publics. |
+| `[cgt_ressources]` | `audience="public" theme="" type="" limit="12" filtre_themes="0"` | Grille des guides, fiches pratiques et tracts PDF. Avec `audience="militant"`, n'affiche aucun contenu (Fail-Closed) sauf si `cgt_militant_is_unlocked()` retourne `true`. |
 
 ---
 
@@ -64,7 +66,7 @@ L'extension intègre `CGT_Outils_GitHub_Updater` connecté à la branche `main` 
 
 1. Incrémenter `Version:` dans l'en-tête et la constante `CGT_OUTILS_VERSION` dans `cgt-wp-outils.php`.
 2. Pousser sur `main`.
-3. Dans WordPress (**Outils CGT > Réglages > 5. Mises à jour GitHub** ou **Extensions**), cliquer sur **« Vérifier les mises à jour maintenant »** puis **« Mettre à jour »**.
+3. Dans WordPress (**Outils CGT > Réglages > 4. Mises à jour GitHub** ou **Extensions**), cliquer sur **« Vérifier les mises à jour maintenant »** puis **« Mettre à jour »**.
 4. Le filtre `upgrader_source_selection` détecte automatiquement `cgt-wp-outils-main/` dans l'archive GitHub et le renomme vers le dossier actif (`cgt-wp-outils/`) sans aucune duplication ni perte de données.
 
 ---
@@ -72,4 +74,4 @@ L'extension intègre `CGT_Outils_GitHub_Updater` connecté à la branche `main` 
 ## Documentation détaillée
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Architecture PHP/JS/CSS, intégration `cgt-wp-theme`, moteurs JSON extensibles (`cgt_outils_letter_generators` / `cgt_outils_decision_trees`).
-- [docs/API_REST_MOBILE.md](docs/API_REST_MOBILE.md) — Contrat JSON complet `/wp-json/ul-cgt/v1/` aligné sur `cgt-mobile-app` (Kotlin Multiplatform / Room KMP).
+- [docs/API_REST_MOBILE.md](docs/API_REST_MOBILE.md) — Contrat JSON complet `/wp-json/ul-cgt/v1/` aligné sur `cgt-mobile-app` (Kotlin Multiplatform / Room KMP) et passerelle `cgt-wp-militant`.

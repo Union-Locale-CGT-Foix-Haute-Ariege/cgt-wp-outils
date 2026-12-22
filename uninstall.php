@@ -67,3 +67,4 @@ delete_option( 'cgt_outils_secrets' );
 delete_option( 'cgt_outils_timestamps' );
 delete_option( 'cgt_outils_initial_seed_done' );
 delete_option( 'cgt_outils_github_last_check' );
+delete_option( 'cgt_outils_purged_militant_secret_v1' );

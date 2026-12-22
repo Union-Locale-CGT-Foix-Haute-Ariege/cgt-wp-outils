@@ -1,6 +1,6 @@
 # Architecture Technique & Guide d'Extension — `cgt-wp-outils`
 
-Ce document décrit l'architecture interne de l'extension **`cgt-wp-outils`** (v1.0.0), son intégration avec **`cgt-wp-theme`** et **`cgt-wp-calendar`**, ainsi que la procédure pour ajouter de nouveaux outils interactifs (générateurs de courriers ou arbres d'orientation) sans réécrire le cœur du plugin.
+Ce document décrit l'architecture interne de l'extension **`cgt-wp-outils`** (v1.1.0), son intégration avec **`cgt-wp-theme`**, **`cgt-wp-calendar`** et **`cgt-wp-militant`**, ainsi que la procédure pour ajouter de nouveaux outils interactifs (générateurs de courriers ou arbres d'orientation) sans réécrire le cœur du plugin.
 
 ---
 
@@ -18,8 +18,8 @@ cgt-wp-outils/
 │   ├── class-cgt-outils-decision-engine.php       # Moteur générique d'arbres de décision (JSON + filtre WP)
 │   ├── class-cgt-outils-calendar-bridge.php       # Pont optionnel sécurisé vers cgt-wp-calendar (stages formation-syndicale)
 │   ├── class-cgt-outils-shortcodes.php            # 5 shortcodes publics + moteur de rendu templates isolé
-│   ├── class-cgt-outils-rest-api.php              # API REST /wp-json/ul-cgt/v1/ (cohabitation propre avec cgt-wp-forms)
-│   ├── class-cgt-outils-admin.php                 # Menu « Outils CGT », tableau de bord, 5 onglets Réglages, créateur de pages 1-clic
+│   ├── class-cgt-outils-rest-api.php              # 3 routes REST /wp-json/ul-cgt/v1/ + filtre passif cgt_militant_verified_payload
+│   ├── class-cgt-outils-admin.php                 # Menu « Outils CGT », tableau de bord, 4 onglets Réglages, créateur de pages 1-clic
 │   ├── class-cgt-outils-github-updater.php        # Updater natif WP depuis GitHub main + renommage cgt-wp-outils-main/
 │   └── data/
 │       ├── generator-cfeses.json                  # Modèle CFESES (Privé, FPE, FPT, FPH, J-30, LRAR / main propre)
@@ -67,10 +67,25 @@ cgt-wp-outils/
 
 - **Options :**
   - `cgt_outils_settings` (`autoload = true`, léger) : toujours lue via `wp_parse_args( get_option(...), self::get_default_settings() )`.
-  - `cgt_outils_secrets` (`autoload = false`) : stocke uniquement `militant_code_hash` (`password_hash()`) et `github_token` (optionnel) afin de ne pas alourdir les requêtes publiques.
+  - `cgt_outils_secrets` (`autoload = false`) : stocke uniquement `github_token` (optionnel) afin de ne pas alourdir les requêtes publiques. Les anciennes clés `militant_code_hash` / `militant_code_updated_at` sont purgées de façon unique et idempotente par `CGT_Outils_Plugin::maybe_purge_legacy_militant_secret()` (drapeau `cgt_outils_purged_militant_secret_v1`), avec suppression des transients hérités `_transient_cgt_outils_rl_mil_*`.
   - `cgt_outils_timestamps` (`autoload = false`) : horodatages UNIX exposés sur `/sync-manifest`.
 - **Requêtes CPT sans N+1 :** `CGT_Outils_Post_Types::query_ressources()` et `query_annuaire()` amorcent les caches méta et taxonomies en lot (`update_meta_cache`, `update_object_term_cache`).
 - **Chargement conditionnel :** Les fichiers CSS/JS front ne sont chargés que sur les pages configurées ou contenant un shortcode `cgt-wp-outils`. `cgt-outils-admin.js` et `wp_enqueue_media()` ne se chargent que sur l'écran d'édition `cgt_ressource` ou l'écran Réglages.
+
+### Délégation *Fail-Closed* du Code Militant vers `cgt-wp-militant`
+
+Depuis la v1.1.0, `cgt-wp-outils` ne stocke, ne saisit, ne hache et ne vérifie aucun Code Militant et n'enregistre plus la route `POST /wp-json/ul-cgt/v1/verify-militant`. Toute la sécurité d'authentification est déléguée à **`cgt-wp-militant`** selon un couplage strictement défensif et *Fail-Closed* :
+
+- **Helpers défensifs internes :** `CGT_Outils_Plugin::is_militant_plugin_active()` (vérifie `cgt_militant_is_active()`) et `CGT_Outils_Plugin::is_militant_unlocked()` (vérifie `cgt_militant_is_unlocked()` ; retourne `false` si `cgt-wp-militant` est inactive).
+- **Injection mobile passive :** `CGT_Outils_Rest_Api::inject_militant_sheets()` écoute le filtre `cgt_militant_verified_payload` et n'injecte `militant_sheets`, `trainings` et `fcm_topic` que si `$payload['valid'] === true`.
+- **Verrouillage *Fail-Closed* des fiches `cgt_ressource` d'audience `militant` :**
+  - `query_ressources()` restreint toute valeur d'audience inconnue (y compris `'all'`) à `'public'` et applique une `meta_query` SQL stricte (`NOT EXISTS` ou `!= 'militant'`).
+  - `GET /wp-json/ul-cgt/v1/livret-data` et les shortcodes `[cgt_outils_hub]`, `[cgt_outil_cfeses]`, `[cgt_outil_vss]` demandent exclusivement `audience = 'public'`.
+  - `[cgt_ressources audience="militant"]` retourne `''` sans exécuter de requête tant que `CGT_Outils_Plugin::is_militant_unlocked()` est `false`.
+  - `/wp/v2/cgt_ressource` est bloqué en `403` sans capacité `edit_posts` via `rest_request_before_callbacks` (et filtré en défense en profondeur via `rest_cgt_ressource_query`), tout en préservant l'éditeur Gutenberg en back-office (`show_in_rest => true`).
+  - `wp_sitemaps_post_types` retire `cgt_ressource` et `cgt_annuaire` des sitemaps XML.
+  - `pre_get_posts` exclut les fiches `militant` des requêtes publiques (recherche, archives, `'any'`) sans session militante ouverte ni `edit_posts`.
+  - `template_redirect` renvoie une `404` stricte sur tout accès direct à une fiche `cgt_ressource` marquée `militant` sans session militante ouverte ni `edit_posts`.
 
 ---
 
